@@ -10,6 +10,6 @@
 // anon public key는 브라우저에 노출돼도 되는 공개 키예요 (service_role 키는 절대 넣지 마세요).
 // ═══════════════════════════════════════════════════════════════════
 window.RSP_CONFIG = {
-  SUPABASE_URL: '',       // 예: "https://abcdefghijklmnop.supabase.co"
-  SUPABASE_ANON_KEY: ''   // 예: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  SUPABASE_URL: 'https://afwooyiqhqtlhqbtwpds.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_zj4OL1DdZSINY66UeVRaNg_VjZCPRex'
 };
