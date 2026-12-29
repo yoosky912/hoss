@@ -1,0 +1,2200 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#070A14">
+<title>리치썸파티</title>
+<style>
+/* ───────────────────────────────────────────────────────────────
+   리치썸파티 — 2026.12.31 연말 카운트다운 솔로파티 현장 앱 (웹 배포판 · Supabase 실시간 동기화)
+
+   이 화면이 무엇인지 (own-look):
+     후보 1) 자정 직전의 벨벳 로프 클럽 — 칠흑 같은 홀에 핑크 스포트라이트 한 줄기.
+     후보 2) 손에 쥔 크림빛 금박 초대권 — 종이 재질, 금박 테두리, 절취선.
+     후보 3) 카운트다운 직전의 네온 라운지 — 딥 네이비 홀, 핑크 네온 간판, 금빛 티켓 인쇄.
+   고른 것: 3번. 12.31 연말 티켓 포스터(딥 네이비 + 네온 핑크 + 골드 포인트)와 같은 재질.
+   바탕색: #070A14 → #0B0F1A → #131B2E (딥 네이비), 위쪽에 핑크 네온 번짐.
+   배치: 초대 티켓 한 장을 위에서 아래로 — 핑크 네온 워드마크(RICH), 절취선·노치·바코드가 있는 티켓,
+         모든 화면이 같은 티켓 테두리(핑크/골드 1px)와 핑크 네온 액션 버튼을 따른다.
+   글꼴: 읽기 Pretendard · 한글 제목 Hahmlet · 라틴 숫자/워드마크 Bodoni Moda.
+─────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: dark;
+  --bg0: #070A14;
+  --bg1: #0B0F1A;
+  --bg2: #131B2E;
+  --near: #0A0E19;
+  --card-a: rgba(22, 30, 52, .80);
+  --card-b: rgba(13, 19, 35, .84);
+  --line: rgba(255, 255, 255, .09);
+  --line-2: rgba(255, 255, 255, .15);
+  --pink: #FF2E93;
+  --pink-2: #FF66B2;
+  --pink-soft: #FFB5D8;
+  --pink-pale: #FFD6E9;
+  --on-pink: #1B0511;
+  --gold: #E8C57A;
+  --gold-line: rgba(232, 197, 122, .45);
+  --text: #F7F3F8;
+  --muted: #ADB4CA;
+  --faint: #8C96B3;
+  --boy: #6AA8FF;
+  --boy-soft: #9CCBFF;
+  --ok: #5BE49B;
+  --warn: #FFB454;
+  --danger: #FF6B6B;
+  --r-lg: 22px;
+  --r-md: 18px;
+  --r-sm: 14px;
+  --font-read: Pretendard, "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans CJK KR", sans-serif;
+  --font-disp: Hahmlet, Pretendard, "Pretendard Variable", "Noto Serif CJK KR", serif;
+  --font-lat: "Bodoni Moda", "Times New Roman", Georgia, serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+html { background: var(--bg0); }
+body {
+  min-height: 100dvh;
+  color: var(--text);
+  font-family: var(--font-read);
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  background:
+    radial-gradient(1100px 620px at 50% -200px, rgba(255, 46, 147, .26), transparent 62%),
+    radial-gradient(720px 540px at 108% 110%, rgba(84, 72, 255, .14), transparent 60%),
+    linear-gradient(180deg, var(--bg0) 0%, var(--bg1) 46%, var(--bg2) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .5;
+  background-image:
+    radial-gradient(1px 1px at 9% 16%, rgba(255,255,255,.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 86% 9%, rgba(255,255,255,.45) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 78% 24%, rgba(255,180,220,.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 18% 34%, rgba(255,255,255,.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 40%, rgba(255,255,255,.3) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 30% 8%, rgba(255,255,255,.4) 50%, transparent 51%);
+}
+h1, h2, h3, h4, p { margin: 0; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+
+.app {
+  position: relative;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 560px) {
+  .app {
+    background: linear-gradient(180deg, rgba(7, 10, 20, .30), rgba(19, 27, 46, .22));
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 0 110px rgba(255, 46, 147, .08);
+  }
+}
+.ic { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic.fill { fill: currentColor; }
+
+/* ── 버튼 ─────────────────────────────────────── */
+.btn {
+  appearance: none; border: 0; cursor: pointer; text-decoration: none;
+  width: 100%; min-height: 54px; padding: 0 18px; border-radius: 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 16px; font-weight: 700; letter-spacing: -.01em;
+  transition: transform .12s ease, filter .12s ease, background .12s ease;
+  user-select: none;
+}
+.btn .ic { width: 20px; height: 20px; }
+.btn:active { transform: scale(.975); }
+.btn.primary {
+  color: var(--on-pink);
+  background: linear-gradient(180deg, #FF62B0 0%, #FF2E93 55%, #E81E80 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22), 0 8px 30px rgba(255, 46, 147, .42), 0 0 24px rgba(255, 46, 147, .35);
+}
+.btn.ghost {
+  color: var(--gold);
+  background: rgba(255, 255, 255, .035);
+  box-shadow: inset 0 0 0 1px var(--gold-line);
+}
+.btn.ghost:active { background: rgba(232, 197, 122, .1); }
+.btn.quiet {
+  color: var(--muted);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 600;
+}
+.btn.sm { min-height: 44px; font-size: 14px; border-radius: 13px; width: auto; padding: 0 16px; }
+.btn.danger { color: #290606; background: linear-gradient(180deg, #FF9A9A, #FF5C5C); box-shadow: 0 8px 24px rgba(255, 90, 90, .3); }
+.btn.danger-line { color: #FFA3A3; background: rgba(255, 107, 107, .06); box-shadow: inset 0 0 0 1px rgba(255, 107, 107, .45); }
+.icon-btn {
+  width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; border-radius: 50%; cursor: pointer; color: var(--text);
+}
+.icon-btn:active { background: rgba(255, 255, 255, .08); }
+
+/* ── 첫 화면 ───────────────────────────────────── */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 0; }
+.brand { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-disp); font-weight: 700; font-size: 20px; letter-spacing: -.01em; color: #fff; text-shadow: 0 0 18px rgba(255, 46, 147, .55); white-space: nowrap; }
+.brand .ic { width: 19px; height: 19px; color: var(--pink); fill: rgba(255, 46, 147, .3); filter: drop-shadow(0 0 6px rgba(255, 46, 147, .75)); }
+.brand.sm { font-size: 17px; }
+.brand.sm .ic { width: 16px; height: 16px; }
+.ig-link {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 14px;
+  border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none;
+  color: var(--text); border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04);
+}
+.ig-link:active { background: rgba(255, 255, 255, .1); }
+.hero { position: relative; padding: 22px 18px 0; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.hero-date {
+  display: inline-flex; align-items: center; padding: 7px 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 46, 147, .5); background: rgba(255, 46, 147, .09);
+  font-size: 12.5px; letter-spacing: .02em; color: var(--pink-pale);
+  box-shadow: 0 0 22px rgba(255, 46, 147, .16), inset 0 0 12px rgba(255, 46, 147, .08);
+}
+.spark { position: absolute; color: var(--pink-soft); font-size: 12px; opacity: .8; text-shadow: 0 0 10px rgba(255, 46, 147, .9); pointer-events: none; }
+.spark.s1 { top: 76px; left: 22%; }
+.spark.s2 { top: 108px; right: 20%; font-size: 9px; }
+.hero-heart { width: 26px; height: 26px; margin-top: 16px; color: #FF8CC6; fill: rgba(255, 46, 147, .38); stroke-width: 1.5; filter: drop-shadow(0 0 10px rgba(255, 46, 147, .9)); }
+.wordmark {
+  margin: 2px 0 0; padding: 0 6px;
+  font-family: var(--font-lat); font-weight: 700; font-size: clamp(78px, 25vw, 114px);
+  line-height: .96; letter-spacing: .015em;
+  background: linear-gradient(180deg, #FFF2F8 0%, #FFC0DE 32%, #FF5EA8 66%, #FF2E93 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255, 46, 147, .55)) drop-shadow(0 0 60px rgba(255, 46, 147, .32));
+}
+.submark { margin-top: 4px; font-size: 13px; font-weight: 600; letter-spacing: .42em; padding-left: .42em; color: #FFB9DA; text-shadow: 0 0 14px rgba(255, 46, 147, .6); }
+.kname { margin-top: 10px; font-family: var(--font-disp); font-weight: 700; font-size: 22px; letter-spacing: .02em; color: #fff; }
+.hero-tag { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+.ticket {
+  position: relative; margin: 20px 18px 0; padding: 16px 18px 14px; border-radius: var(--r-lg);
+  background: linear-gradient(180deg, rgba(19, 27, 46, .92), rgba(10, 14, 25, .94));
+  border: 1.5px solid rgba(255, 46, 147, .55);
+  box-shadow: 0 0 0 1px rgba(255, 46, 147, .14), 0 0 36px rgba(255, 46, 147, .22), inset 0 0 34px rgba(255, 46, 147, .05);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ticket-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; letter-spacing: .22em; color: var(--gold); }
+.cd-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.cd-row span { font-size: 12.5px; color: var(--muted); }
+.cd-row strong { font-family: var(--font-lat); font-weight: 700; font-size: 21px; letter-spacing: .03em; color: var(--pink-soft); text-shadow: 0 0 14px rgba(255, 46, 147, .5); white-space: nowrap; }
+.ticket .btn { margin-top: 4px; }
+.perf { position: relative; height: 2px; margin: 10px -18px 2px; }
+.perf::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; border-top: 1.5px dashed rgba(255, 46, 147, .45); }
+.notch { position: absolute; top: 50%; width: 22px; height: 22px; border-radius: 50%; background: var(--near); transform: translateY(-50%); }
+.notch.l { left: -11px; }
+.notch.r { right: -11px; }
+.stub { display: flex; flex-direction: column; gap: 8px; }
+.barcode {
+  height: 26px; border-radius: 2px; opacity: .78;
+  background: repeating-linear-gradient(90deg,
+    #F7F3F8 0 2px, transparent 2px 4px, #F7F3F8 4px 5px, transparent 5px 8px,
+    #F7F3F8 8px 11px, transparent 11px 13px, #F7F3F8 13px 14px, transparent 14px 17px,
+    #F7F3F8 17px 19px, transparent 19px 22px);
+}
+.stub-text { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .18em; color: var(--faint); }
+.land-foot { margin-top: auto; padding: 20px 22px calc(22px + env(safe-area-inset-bottom)); text-align: center; font-size: 12px; line-height: 1.6; color: var(--faint); }
+.land-foot b { color: var(--gold); font-weight: 600; }
+
+/* ── 단계 화면 (코드·입장·PIN) ─────────────────── */
+.subbar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 0; }
+.step { font-size: 11px; font-weight: 700; letter-spacing: .22em; color: var(--gold); }
+.scroll-gap { width: 44px; height: 44px; flex: none; }
+.screen { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 10px 20px calc(30px + env(safe-area-inset-bottom)); min-width: 0; }
+.screen.has-tabs { padding-top: 6px; padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
+.head-block { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.screen-title { font-family: var(--font-disp); font-weight: 700; font-size: 28px; line-height: 1.3; letter-spacing: -.01em; }
+.screen-desc { font-size: 14px; line-height: 1.6; color: var(--muted); }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.field > label { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.field .opt { color: var(--faint); font-weight: 500; font-size: 12px; }
+.input {
+  width: 100%; min-height: 50px; padding: 12px 14px; border-radius: var(--r-sm);
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .13);
+  color: var(--text); font: inherit; font-size: 16px; line-height: 1.4;
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.input::placeholder { color: #7F8AA8; }
+.input:focus { outline: none; border-color: rgba(255, 46, 147, .85); box-shadow: 0 0 0 3px rgba(255, 46, 147, .18); background: rgba(255, 255, 255, .06); }
+textarea.input { resize: none; min-height: 118px; line-height: 1.6; }
+select.input, .round-select {
+  appearance: none; -webkit-appearance: none; padding-right: 40px; cursor: pointer;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23FF8CC6' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center;
+}
+select.input option { background: #131B2E; color: #F7F3F8; }
+.code-input {
+  width: 100%; height: 76px; padding: 0 0 0 .32em; text-align: center;
+  font-family: var(--font-lat); font-weight: 700; font-size: 38px; letter-spacing: .32em;
+  color: #fff; background: rgba(255, 255, 255, .045); border: 1.5px solid rgba(255, 46, 147, .5); border-radius: 18px;
+  box-shadow: inset 0 0 22px rgba(255, 46, 147, .08);
+}
+.code-input::placeholder { color: rgba(255, 255, 255, .2); }
+.code-input:focus { outline: none; border-color: var(--pink); box-shadow: 0 0 0 4px rgba(255, 46, 147, .2), 0 0 24px rgba(255, 46, 147, .25); }
+.pin-input { text-align: center; font-family: var(--font-lat); font-weight: 700; font-size: 26px; letter-spacing: .4em; padding-left: .4em; height: 58px; }
+.form-error { min-height: 18px; margin: 0; font-size: 13px; font-weight: 600; line-height: 1.45; color: #FF9B9B; }
+.form-error:empty { min-height: 0; }
+.hint-card {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 14px 16px; border-radius: 16px; border: 1px dashed rgba(232, 197, 122, .42);
+  background: rgba(232, 197, 122, .05);
+}
+.hint-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--gold); }
+.code-chip {
+  font-family: var(--font-lat); font-weight: 700; font-size: 20px; letter-spacing: .14em; padding-left: .14em;
+  color: var(--on-pink); background: linear-gradient(180deg, #FF66B2, #FF2E93);
+  border: 0; border-radius: 11px; min-height: 44px; padding: 0 16px; cursor: pointer;
+  box-shadow: 0 4px 16px rgba(255, 46, 147, .3);
+}
+.code-chip:active { transform: scale(.96); }
+.hint-card p { flex-basis: 100%; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.hint-card b { color: var(--text); }
+.secret-note {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 12px 15px; border-radius: 16px; text-align: left;
+  border: 1px solid rgba(255, 46, 147, .42); background: rgba(255, 46, 147, .09);
+}
+.secret-note strong { font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: var(--pink-pale); }
+.secret-note span { font-size: 13.5px; line-height: 1.5; color: var(--text); }
+.secret-note b { color: var(--gold); font-weight: 700; }
+.gender { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g-opt {
+  min-height: 52px; border-radius: var(--r-sm); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 15px; font-weight: 700; color: var(--muted);
+  border: 1.5px solid var(--line-2); background: rgba(255, 255, 255, .04);
+  transition: border-color .12s, background .12s, color .12s, box-shadow .12s;
+}
+.g-opt.M.on { border-color: rgba(106, 168, 255, .9); background: rgba(106, 168, 255, .16); color: #D6E8FF; box-shadow: 0 0 18px rgba(106, 168, 255, .25); }
+.g-opt.F.on { border-color: rgba(255, 46, 147, .9); background: rgba(255, 46, 147, .16); color: var(--pink-pale); box-shadow: 0 0 18px rgba(255, 46, 147, .3); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.dot.M { background: var(--boy); }
+.dot.F { background: var(--pink); }
+.round-pill {
+  display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: .05em; color: var(--gold);
+  border: 1px solid var(--gold-line); background: rgba(232, 197, 122, .07); white-space: nowrap;
+}
+.quick { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+.quick-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.quick-sub { color: var(--faint); font-weight: 500; font-size: 12px; }
+.quick-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.q-chip {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 5px 13px 5px 6px;
+  border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .04);
+  color: var(--text); font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.q-chip:active { background: rgba(255, 255, 255, .1); }
+.q-chip .avatar { width: 30px; height: 30px; font-size: 12.5px; }
+.notice { margin-top: 2px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .07); font-size: 12px; line-height: 1.6; color: var(--faint); text-align: center; }
+.or-row { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--faint); }
+.or-row::before, .or-row::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+/* ── 공통 조각 ─────────────────────────────────── */
+.avatar {
+  width: 44px; height: 44px; flex: none; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-read); font-weight: 800; font-size: 16px; letter-spacing: 0;
+}
+.avatar.F { background: linear-gradient(145deg, #FF8CC6, #FF2E93); color: #1B0511; }
+.avatar.M { background: linear-gradient(145deg, #A6CFFF, #5E9BFF); color: #061326; }
+.avatar.sm { width: 34px; height: 34px; font-size: 13px; }
+.avatar.lg { width: 68px; height: 68px; font-size: 26px; }
+.badge { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.badge.M { background: rgba(106, 168, 255, .16); color: var(--boy-soft); border: 1px solid rgba(106, 168, 255, .38); }
+.badge.F { background: rgba(255, 46, 147, .16); color: #FF9DCD; border: 1px solid rgba(255, 46, 147, .42); }
+.badge.me { background: rgba(232, 197, 122, .14); color: var(--gold); border: 1px solid var(--gold-line); }
+.pill { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.pill.on { background: rgba(255, 46, 147, .18); color: #FF9FD0; border: 1px solid rgba(255, 46, 147, .5); }
+.pill.off { background: rgba(255, 255, 255, .06); color: var(--muted); border: 1px solid var(--line-2); }
+.pill.voted { background: rgba(91, 228, 155, .12); color: #8BF0BC; border: 1px solid rgba(91, 228, 155, .38); }
+.pill.pending { background: rgba(255, 180, 84, .1); color: #FFC67F; border: 1px solid rgba(255, 180, 84, .38); }
+.pill.sample { background: rgba(255, 255, 255, .05); color: var(--faint); border: 1px solid var(--line-2); }
+.screen-title + .screen-desc { margin-top: -4px; }
+.card {
+  display: flex; flex-direction: column; gap: 12px; padding: 18px; min-width: 0;
+  border-radius: 20px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--card-a), var(--card-b));
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-title { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.card-desc { font-size: 13px; line-height: 1.55; color: var(--muted); }
+.card-foot { font-size: 12px; line-height: 1.55; color: var(--faint); }
+.tiny-note { font-size: 12px; line-height: 1.55; color: var(--faint); text-align: center; }
+.pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 4px 2px 0; }
+.pane-title { font-family: var(--font-disp); font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+.pane-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.pane-note { font-size: 12.5px; line-height: 1.55; color: var(--muted); padding: 0 2px; }
+.pane-note b { color: var(--text); font-weight: 700; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: rgba(255, 255, 255, .055); border: 1px solid rgba(255, 255, 255, .06); }
+.seg button {
+  appearance: none; border: 0; background: transparent; cursor: pointer; border-radius: 11px;
+  min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 14px; font-weight: 700; color: var(--muted); transition: background .12s, color .12s;
+}
+.seg button.active { color: var(--on-pink); background: linear-gradient(180deg, #FF66B2, #FF2E93); box-shadow: 0 4px 18px rgba(255, 46, 147, .35); }
+.seg-num { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: rgba(0, 0, 0, .28); font-size: 11px; font-weight: 800; }
+.empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 38px 18px; border-radius: var(--r-md); border: 1px dashed rgba(255, 255, 255, .14); text-align: center; }
+.empty .ic { width: 34px; height: 34px; color: #FF7DBF; }
+.empty p { font-size: 14px; line-height: 1.6; color: var(--muted); }
+
+/* ── 게스트 화면 ───────────────────────────────── */
+.appbar {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px;
+  background: linear-gradient(180deg, rgba(7, 10, 20, .94), rgba(7, 10, 20, .74));
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
+}
+.appbar-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.me-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; max-width: 150px;
+  padding: 2px 10px 2px 2px; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12);
+  font-size: 13px; font-weight: 600; color: var(--text);
+}
+.me-chip .avatar { width: 28px; height: 28px; font-size: 12px; }
+.me-chip b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 86px; }
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  background: rgba(8, 11, 20, .9); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbar-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); padding: 5px 6px 6px; }
+.tab {
+  position: relative; appearance: none; border: 0; background: transparent; cursor: pointer;
+  min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 11px; font-weight: 600; color: var(--faint); border-radius: 12px;
+}
+.tab .ic { width: 23px; height: 23px; }
+.tab.active { color: #FF7DBF; }
+.tab.active .ic { filter: drop-shadow(0 0 8px rgba(255, 46, 147, .8)); }
+.tab.active::before { content: ""; position: absolute; top: 0; left: 30%; right: 30%; height: 2px; border-radius: 2px; background: var(--pink); box-shadow: 0 0 10px rgba(255, 46, 147, .95); }
+.tab-count {
+  position: absolute; top: 5px; left: calc(50% + 7px); min-width: 17px; height: 17px; padding: 0 4px;
+  border-radius: 999px; background: var(--pink); color: var(--on-pink);
+  font-size: 10.5px; font-weight: 800; font-style: normal; display: inline-flex; align-items: center; justify-content: center; line-height: 1;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; cursor: pointer;
+  border-radius: 999px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .035);
+  font-size: 13.5px; font-weight: 600; color: var(--muted);
+}
+.chip.active { color: var(--on-pink); background: linear-gradient(180deg, #FF66B2, #FF2E93); border-color: transparent; box-shadow: 0 4px 16px rgba(255, 46, 147, .3); }
+.chip.active .dot { background: rgba(27, 5, 17, .75); }
+.people, .notes-list, .votes-list, .round-list, .couples { display: flex; flex-direction: column; gap: 8px; }
+.person {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px; text-align: left;
+  border-radius: var(--r-md); border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-a), var(--card-b));
+  cursor: pointer; transition: transform .12s, border-color .12s;
+}
+.person:active { transform: scale(.985); border-color: rgba(255, 46, 147, .45); }
+.person.static { cursor: default; }
+.person.static:active { transform: none; border-color: var(--line); }
+.p-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.p-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.p-name { font-size: 15.5px; font-weight: 700; }
+.p-bio { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-cta {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 13px;
+  border-radius: 10px; font-size: 12.5px; font-weight: 700; color: #FF9DCD;
+  background: rgba(255, 46, 147, .12); border: 1px solid rgba(255, 46, 147, .38);
+}
+.note {
+  display: flex; flex-direction: column; gap: 8px; padding: 14px 15px; border-radius: var(--r-md);
+  border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-a), var(--card-b));
+}
+.note-top { display: flex; align-items: center; gap: 8px; }
+.anon {
+  width: 30px; height: 30px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255, 46, 147, .14); border: 1px solid rgba(255, 46, 147, .45);
+  color: #FF9DCD; font-weight: 800; font-size: 14px;
+}
+.note-from { font-size: 13px; font-weight: 700; color: var(--pink-pale); }
+.note-top time { margin-left: auto; font-size: 11.5px; color: var(--faint); }
+.note-text { font-size: 15px; line-height: 1.62; color: #F4EEF6; }
+.rcpts { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; padding: 2px 0 2px; min-width: 0; }
+.rcpt {
+  width: 100%; min-height: 92px; padding: 7px 2px 6px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  border-radius: 15px; border: 1.5px solid transparent; background: transparent;
+  color: var(--muted); font-size: 12px; font-weight: 600;
+}
+.rcpt .avatar { width: 46px; height: 46px; font-size: 17px; }
+.rcpt span { max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcpt.sel { color: var(--pink-pale); background: rgba(255, 46, 147, .1); border-color: rgba(255, 46, 147, .7); box-shadow: 0 0 16px rgba(255, 46, 147, .2); }
+
+.pick-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .07); }
+.rank { width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-lat); font-weight: 700; font-size: 15px; background: linear-gradient(180deg, #FF66B2, #FF2E93); color: var(--on-pink); }
+.rank.two { background: transparent; border: 1px solid var(--gold-line); color: var(--gold); }
+.pick-name { font-size: 15px; font-weight: 700; }
+.pick-name.none { color: var(--faint); font-weight: 500; font-size: 14px; }
+.pick-lab { margin-left: auto; font-size: 12px; color: var(--faint); }
+
+/* ── 쌍방 매칭 (운영자 콘솔 전용) ────────────────── */
+.couple { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 46, 147, .25); }
+.couple-pair { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 14.5px; }
+.couple-pair .ic { width: 16px; height: 16px; color: #FF4FA1; filter: drop-shadow(0 0 6px rgba(255, 46, 147, .8)); }
+.kind { margin-left: auto; font-size: 11.5px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+
+/* ── 내 정보 ───────────────────────────────────── */
+.profile-card { flex-direction: row; align-items: center; gap: 14px; }
+.profile-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.p-name.lg { font-size: 20px; }
+.profile-bio { font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+.profile-meta { font-size: 12px; color: var(--faint); }
+.me-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* ── 운영자 콘솔 ───────────────────────────────── */
+.opbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 0; }
+.op-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .24em; color: var(--gold); }
+.op-title { margin-top: 2px; font-family: var(--font-disp); font-weight: 700; font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+.op-roundbar { display: flex; align-items: center; gap: 8px; padding: 10px 18px 0; min-width: 0; }
+.live-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+.round-select {
+  flex: 1; min-width: 0; height: 44px; padding: 0 36px 0 12px; border-radius: 12px;
+  border: 1px solid var(--line-2); background-color: rgba(255, 255, 255, .04);
+  color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600;
+}
+.round-select option { background: #131B2E; color: #F7F3F8; }
+.op-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 10px 18px 0; }
+.stat { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 9px 4px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); min-width: 0; }
+.stat strong { font-family: var(--font-lat); font-weight: 700; font-size: 21px; line-height: 1.15; color: #fff; }
+.stat strong.txt { font-family: var(--font-read); font-size: 15px; font-weight: 800; }
+.stat strong.hot { color: var(--pink-soft); }
+.stat span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.count-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cc { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-a), var(--card-b)); min-width: 0; }
+.cc-num { font-family: var(--font-lat); font-weight: 700; font-size: 27px; line-height: 1.1; color: #fff; }
+.cc.M .cc-num { color: var(--boy-soft); }
+.cc.F .cc-num { color: var(--pink-soft); }
+.cc-lab { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
+.op-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.op-person { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: linear-gradient(180deg, var(--card-a), var(--card-b)); }
+.op-pmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.op-pmeta { font-size: 11.5px; color: var(--faint); }
+.op-note { display: flex; flex-direction: column; gap: 7px; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); }
+.op-note.is-hidden { opacity: .62; border-style: dashed; }
+.op-note .note-top { gap: 6px; }
+.route { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13.5px; min-width: 0; }
+.route b { font-weight: 700; color: var(--text); }
+.route .ic { width: 15px; height: 15px; color: var(--pink); }
+.op-note-text { font-size: 14.5px; line-height: 1.58; color: #F2ECF4; }
+.op-note-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: -4px; }
+.link-btn {
+  appearance: none; border: 0; background: transparent; cursor: pointer; margin-left: auto;
+  min-height: 44px; padding: 0 8px; display: inline-flex; align-items: center;
+  font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn:active { color: var(--text); }
+.host-card { border-color: var(--gold-line); }
+.sec { display: flex; flex-direction: column; gap: 10px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sec-title { font-size: 15px; font-weight: 700; }
+.count { font-size: 12.5px; font-weight: 700; color: var(--gold); }
+.unmatched { font-size: 12.5px; color: var(--faint); }
+.vote-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255, 255, 255, .035); }
+.vname { font-size: 14px; font-weight: 700; }
+.picks { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; justify-content: flex-end; }
+.pick { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; white-space: nowrap; background: rgba(255, 46, 147, .12); border: 1px solid rgba(255, 46, 147, .32); color: var(--pink-soft); }
+.pick.two { background: rgba(232, 197, 122, .1); border-color: rgba(232, 197, 122, .32); color: var(--gold); }
+.pick.none { background: transparent; border-style: dashed; border-color: var(--line-2); color: var(--faint); }
+.round-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 20px; border: 1.5px solid var(--line); background: linear-gradient(180deg, var(--card-a), var(--card-b)); }
+.round-card.sel { border-color: var(--gold-line); box-shadow: 0 0 22px rgba(232, 197, 122, .12); }
+.round-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.round-code { font-family: var(--font-lat); font-weight: 700; font-size: 32px; letter-spacing: .08em; line-height: 1; color: #fff; }
+.round-title { font-size: 14.5px; font-weight: 700; }
+.round-meta { font-size: 12px; color: var(--muted); }
+.round-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px; }
+.sel-pill { background: rgba(232, 197, 122, .12); color: var(--gold); border: 1px solid var(--gold-line); height: 30px; padding: 0 11px; }
+.danger-zone { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 20px; border: 1px dashed rgba(255, 107, 107, .4); background: rgba(255, 107, 107, .04); }
+.confirm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.confirm-row .btn { flex: 1; }
+
+/* ── 익명 쪽지 추천 멘트 ───────────────────────── */
+.quote-card {
+  display: flex; flex-direction: column; gap: 7px; padding: 16px 18px; border-radius: 20px;
+  border: 1px solid rgba(255, 46, 147, .42);
+  background: linear-gradient(180deg, rgba(255, 46, 147, .15), rgba(13, 19, 35, .86) 78%);
+  box-shadow: 0 0 26px rgba(255, 46, 147, .12);
+}
+.quote-main { font-family: var(--font-disp); font-weight: 700; font-size: 18px; line-height: 1.5; letter-spacing: -.01em; color: #fff; }
+.quote-sub { font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.tips { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tips-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.tip-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.tip-chip {
+  appearance: none; cursor: pointer; min-height: 44px; padding: 8px 13px; border-radius: 13px;
+  display: inline-flex; align-items: center; text-align: left;
+  border: 1px solid rgba(255, 46, 147, .4); background: rgba(255, 46, 147, .1);
+  color: var(--pink-pale); font-size: 13px; font-weight: 600; line-height: 1.35;
+  transition: transform .12s ease, background .12s ease;
+}
+.tip-chip:active { background: rgba(255, 46, 147, .22); transform: scale(.97); }
+.note-target { font-size: 12.5px; font-weight: 700; color: var(--pink-soft); }
+.op-target { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); margin-top: -2px; }
+.op-target .ic { width: 14px; height: 14px; color: var(--pink); }
+.op-target b { color: var(--pink-pale); font-weight: 700; }
+
+/* ── 귓속말 게임 ───────────────────────────────── */
+.whisper-rule {
+  display: flex; flex-direction: column; gap: 7px; padding: 16px 18px; border-radius: 20px;
+  border: 1.5px solid rgba(255, 46, 147, .55);
+  background: linear-gradient(180deg, rgba(255, 46, 147, .18), rgba(13, 19, 35, .9) 74%);
+  box-shadow: 0 0 28px rgba(255, 46, 147, .16);
+}
+.whisper-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .2em; color: var(--pink-pale); }
+.whisper-kicker .ic { width: 16px; height: 16px; color: #FF6DB3; }
+.whisper-rule-main { font-family: var(--font-disp); font-weight: 700; font-size: 22px; line-height: 1.35; color: #fff; text-shadow: 0 0 18px rgba(255, 46, 147, .4); }
+.whisper-rule-sub { font-size: 13.5px; line-height: 1.6; color: var(--pink-pale); }
+.whisper-card {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  min-height: 230px; padding: 18px 18px 20px; border-radius: 22px; text-align: center; min-width: 0;
+  border: 1.5px solid var(--line-2); background: linear-gradient(180deg, var(--card-a), var(--card-b));
+}
+.whisper-card.on { border-color: rgba(255, 46, 147, .62); box-shadow: 0 0 30px rgba(255, 46, 147, .2); }
+.whisper-card.done { border-color: rgba(91, 228, 155, .55); box-shadow: 0 0 28px rgba(91, 228, 155, .14); }
+.whisper-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.whisper-no { font-family: var(--font-lat); font-weight: 700; font-size: 17px; letter-spacing: .1em; color: var(--gold); white-space: nowrap; }
+.whisper-no small { font-family: var(--font-read); font-size: 10.5px; font-weight: 700; letter-spacing: .18em; color: var(--faint); margin-right: 6px; }
+.peek-btn {
+  appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  min-height: 44px; padding: 0 12px; border-radius: 999px; white-space: nowrap;
+  border: 1px solid var(--line-2); background: rgba(255, 255, 255, .045);
+  color: var(--muted); font-size: 12.5px; font-weight: 600;
+}
+.peek-btn:active { background: rgba(255, 255, 255, .1); }
+.peek-btn[aria-pressed="true"] { color: var(--gold); border-color: var(--gold-line); background: rgba(232, 197, 122, .08); }
+.peek-btn .ic { width: 18px; height: 18px; }
+.whisper-mission {
+  font-family: var(--font-disp); font-weight: 700; font-size: 24px; line-height: 1.42; letter-spacing: -.01em;
+  color: #fff; text-shadow: 0 0 20px rgba(255, 46, 147, .35); padding: 4px 0;
+}
+.whisper-hidden {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%;
+  padding: 20px 12px; border-radius: 16px; border: 1px dashed rgba(255, 255, 255, .18);
+}
+.whisper-hidden strong { font-size: 15px; font-weight: 700; color: var(--muted); }
+.whisper-hidden span { font-size: 12.5px; color: var(--faint); }
+.whisper-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+.whisper-empty .ic { width: 34px; height: 34px; color: #FF7DBF; }
+.whisper-done-stamp {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 999px;
+  background: rgba(91, 228, 155, .14); border: 1px solid rgba(91, 228, 155, .45);
+  color: #8BF0BC; font-size: 13px; font-weight: 800; white-space: nowrap;
+}
+.whisper-done-stamp .ic { width: 16px; height: 16px; }
+.whisper-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.whisper-foot { font-size: 12px; line-height: 1.5; color: var(--faint); }
+.op-wmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+.op-wmeta .pill { height: 20px; font-size: 10.5px; padding: 0 7px; }
+.whisper-sum { gap: 6px; padding: 14px 16px; border-radius: 18px; }
+.whisper-sum .card-desc { font-size: 12.5px; }
+
+/* ── 토스트 ────────────────────────────────────── */
+.toast {
+  position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 60;
+  width: max-content; max-width: calc(100vw - 40px); padding: 11px 18px; border-radius: 22px;
+  background: rgba(20, 26, 44, .96); border: 1px solid rgba(255, 46, 147, .5);
+  color: #fff; font-size: 13.5px; font-weight: 600; text-align: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .5), 0 0 20px rgba(255, 46, 147, .25);
+  opacity: 0; transform: translate(-50%, 12px); pointer-events: none;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.btn[disabled] { opacity: .55; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="app" class="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<!-- Supabase JS v2 (CDN) + 연결 설정(config.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ═══════════════════════════════════════════════════════════
+     1. 상수 · 아이콘 · 유틸
+     ═══════════════════════════════════════════════════════════ */
+  var SESSION_KEY = 'rsp_web_session_v2'; // 내 로그인·화면 상태만 이 브라우저 localStorage에 보관
+  var OP_PIN = '0912';             // 운영자 콘솔 PIN (화면 잠금용 — 서버 인증 아님)
+  var IG_URL = 'https://www.instagram.com/seungyeon.film/'; // 임시 연결 (추후 실제 계정으로 교체)
+  var POLL_MS = 15000;             // Realtime이 막혀도 15초마다 서버와 맞춰요
+  var TARGET = new Date('2026-12-31T20:30:00+09:00').getTime();
+  var PARTY_END = new Date('2027-01-01T01:00:00+09:00').getTime();
+
+  // 귓속말 게임 미션 20개 (파티 진행 PPT 46번 슬라이드 원문)
+  var WHISPER_MISSIONS = [
+    '오늘 첫인상 가장 좋았던 이성과 짠',
+    '오늘 가장 설레게 한 이성에게 하이파이브',
+    '대화해보고 싶은 이성과 주먹 인사',
+    '옆자리 앉고 싶은 이성과 짠',
+    '다음에 커피 한잔 하고 싶은 이성과 짠',
+    '파티 끝나고 더 이야기해보고 싶은 이성과 짠',
+    '가장 티키타카 잘 될 것 같은 이성과 악수',
+    '연락처 교환해도 좋을 것 같은 이성과 하이파이브',
+    '같이 맛집 투어 가고 싶은 이성과 짠',
+    '오늘 가장 기억에 남을 것 같은 이성과 하이파이브',
+    '웃을 때 가장 매력적인 이성과 하이파이브',
+    '패션 스타일이 가장 취향인 이성과 주먹 인사',
+    '목소리가 가장 좋은 이성과 악수',
+    '같이 사진 찍으면 잘 나올 것 같은 이성과 짠',
+    '왠지 잘 챙겨줄 것 같은 이성과 악수',
+    '가장 귀여운 매력 있는 이성과 짠',
+    '오늘 가장 궁금한 이성과 주먹 인사',
+    '같이 있으면 편할 것 같은 이성과 악수',
+    '다음 파티에도 다시 보고 싶은 이성과 짠',
+    '오늘 제일 호감 가는 이성과 짠'
+  ];
+  // 익명 쪽지 원탭 추천 멘트 (PPT 49번 슬라이드)
+  var NOTE_TIPS = [
+    '너 때문에 2차 왔어',
+    '너 옆자리 가도 돼?',
+    '나랑 해장 같이할래?',
+    '너 인스타 물어봐도 돼?',
+    '내 인스타 @___ 이거야 팔로우해'
+  ];
+
+  var ICON = {
+    heart: '<path d="M12 20.6C8.2 17.9 4 14.5 4 10.3 4 7.6 6 5.8 8.4 5.8c1.5 0 2.8.8 3.6 2 .8-1.2 2.1-2 3.6-2C18 5.8 20 7.6 20 10.3c0 4.2-4.2 7.6-8 10.3z"/>',
+    people: '<circle cx="9" cy="8.2" r="3.1"/><path d="M3.6 19.2c.6-2.9 2.9-4.4 5.4-4.4s4.8 1.5 5.4 4.4"/><path d="M15.6 5.4a3 3 0 0 1 0 5.6"/><path d="M17.6 15c1.7.6 2.6 2 2.9 4"/>',
+    note: '<path d="M20 11.8a7.4 7.4 0 0 1-10.7 6.6L4 19.8l1.4-4.7A7.4 7.4 0 1 1 20 11.8z"/><path d="M8.6 10.6h6.8M8.6 13.6h4.2"/>',
+    user: '<circle cx="12" cy="8.2" r="3.5"/><path d="M5.2 19.8c.8-3.5 3.5-5.3 6.8-5.3s6 1.8 6.8 5.3"/>',
+    back: '<path d="M14.5 5.5 8 12l6.5 6.5"/>',
+    'arrow-right': '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>',
+    send: '<path d="M20.5 3.5 3.5 10.4l6.2 2.5 2.3 6.8 8.5-16.2z"/><path d="M9.7 12.9 20.5 3.5"/>',
+    lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+    ticket: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4V7.5z"/><path d="M14.5 8.5v7" stroke-dasharray="2 2.6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    whisper: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5.2L3 20.8l.5-3.4A7.5 7.5 0 1 1 20 11.5z"/><circle cx="8.4" cy="11.5" r=".9" fill="currentColor" stroke="none"/><path d="M11.6 10.1c.9.8.9 2 0 2.8M14.2 8.7c1.8 1.6 1.8 3.9 0 5.5"/>',
+    eye: '<path d="M2.6 12S6.1 5.6 12 5.6 21.4 12 21.4 12 17.9 18.4 12 18.4 2.6 12 2.6 12z"/><circle cx="12" cy="12" r="2.8"/>',
+    'eye-off': '<path d="M4 4l16 16"/><path d="M9.6 5.9A9.4 9.4 0 0 1 12 5.6c5.9 0 9.4 6.4 9.4 6.4a16.4 16.4 0 0 1-2.9 3.7"/><path d="M6.3 8A16.4 16.4 0 0 0 2.6 12s3.5 6.4 9.4 6.4c1.3 0 2.5-.3 3.6-.7"/><path d="M10 10a2.8 2.8 0 0 0 4 4"/>'
+  };
+  function icon(name, cls) {
+    return '<svg class="ic ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON[name] || '') + '</svg>';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function p2(n) { return String(n).padStart(2, '0'); }
+  function uid(prefix) {
+    return prefix + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6);
+  }
+  function initial(nick) {
+    var a = Array.from(String(nick || '').trim());
+    return a.length ? a[0] : '?';
+  }
+  function fmtWhen(ts) {
+    var d = new Date(ts), n = new Date();
+    var hh = p2(d.getHours()), mm = p2(d.getMinutes());
+    if (d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate()) return hh + ':' + mm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hh + ':' + mm;
+  }
+  function kindBadge(kind) {
+    if (kind === '11') return '서로 1지망';
+    if (kind === '12') return '1·2지망';
+    return '서로 2지망';
+  }
+  function av(p, size) {
+    return '<span class="avatar ' + (size || '') + ' ' + (p ? p.gender : 'M') + '">' + esc(p ? initial(p.nick) : '?') + '</span>';
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     2. 저장소 (Supabase 어댑터 + 메모리 캐시)
+        - 테이블: rounds · participants · notes · votes · whispers
+        - 화면 코드는 아래 도메인 함수로만 읽고(동기) 쓴다(비동기).
+        - 모든 기기가 같은 Supabase를 보고, Realtime + 15초 폴링으로 맞춘다.
+     ═══════════════════════════════════════════════════════════ */
+  var BOOT = { state: 'loading', error: null, detail: null }; // loading | setup | error | ready
+  var sb = null;
+  var STORE = { rounds: {}, people: {}, notes: {}, votes: {}, whispers: {} };
+
+  function toMs(v) {
+    if (v == null) return null;
+    if (typeof v === 'number') return v;
+    var t = Date.parse(v);
+    return isNaN(t) ? null : t;
+  }
+  function iso(ms) { return new Date(ms).toISOString(); }
+  function setPath(obj, code, key, val) { if (!obj[code]) obj[code] = {}; obj[code][key] = val; }
+
+  function mapRound(r) { return { code: r.code, title: r.title || '', active: !!r.active, createdAt: toMs(r.created_at) || 0 }; }
+  function mapPerson(r) { return { id: r.id, round: r.round_code, nick: r.nick, pw: r.pw == null ? '' : String(r.pw), gender: r.gender, bio: r.bio || '', joinedAt: toMs(r.joined_at) || 0 }; }
+  function mapNote(r) { return { id: r.id, round: r.round_code, fromId: r.from_id, toId: r.to_id || 'host', toName: r.to_name || '', text: r.content || '', at: toMs(r.at) || 0 }; }
+  function mapVote(r) { return { voterId: r.voter_id, round: r.round_code, first: r.first_choice, second: r.second_choice || null, at: toMs(r.at) || 0 }; }
+  function mapWhisper(r) {
+    var ids = r.done_ids;
+    if (typeof ids === 'string') { try { ids = JSON.parse(ids); } catch (e) { ids = []; } }
+    return { pid: r.pid, round: r.round_code, mission: r.mission, drawnAt: toMs(r.drawn_at), done: !!r.done, doneAt: toMs(r.done_at), doneCount: r.done_count || 0, doneIds: Array.isArray(ids) ? ids : [] };
+  }
+
+  function errCode(e) {
+    if (!e) return '';
+    return e.code || (e.error && e.error.code) || '';
+  }
+  function errMessage(e) {
+    if (!e) return '';
+    if (typeof e === 'string') return e;
+    return e.message || (e.error && e.error.message) || e.details || String(e);
+  }
+  function errText(e) {
+    var c = errCode(e), m = errMessage(e);
+    if (c === '42P01' || /relation .* does not exist/i.test(m)) return '테이블이 아직 없어요. Supabase SQL Editor에서 schema.sql을 실행해 주세요.';
+    if (c === '42501' || /row-level security/i.test(m)) return '테이블 권한(RLS 정책)이 없어요. schema.sql을 다시 실행해 주세요.';
+    if (/Invalid API key|JWT|apikey/i.test(m)) return 'SUPABASE_ANON_KEY가 올바르지 않아요. Supabase Project Settings → API의 anon public key를 다시 확인해 주세요.';
+    if (/Failed to fetch|NetworkError|Load failed|fetch failed/i.test(m)) return '네트워크 연결을 확인해 주세요.';
+    return '연결 오류: ' + m;
+  }
+
+  /* ── 서버 읽기 ── */
+  async function fetchRounds() {
+    var res = await sb.from('rounds').select('*');
+    if (res.error) throw res.error;
+    var m = {};
+    (res.data || []).forEach(function (r) { if (r && r.code) m[r.code] = mapRound(r); });
+    STORE.rounds = m;
+  }
+  function scopeCodes() {
+    var codes = {};
+    if (S.view === 'op' || S.view === 'pin') Object.keys(STORE.rounds).forEach(function (c) { codes[c] = 1; });
+    else if (S.round) codes[S.round] = 1;
+    return Object.keys(codes).filter(function (c) { return !!STORE.rounds[c]; });
+  }
+  async function fetchData(codes) {
+    var next = { people: {}, notes: {}, votes: {}, whispers: {} };
+    if (codes.length) {
+      var rs = await Promise.all([
+        sb.from('participants').select('*').in('round_code', codes),
+        sb.from('notes').select('*').in('round_code', codes),
+        sb.from('votes').select('*').in('round_code', codes),
+        sb.from('whispers').select('*').in('round_code', codes)
+      ]);
+      rs.forEach(function (r) { if (r.error) throw r.error; });
+      (rs[0].data || []).forEach(function (r) { setPath(next.people, r.round_code, r.id, mapPerson(r)); });
+      (rs[1].data || []).forEach(function (r) { setPath(next.notes, r.round_code, r.id, mapNote(r)); });
+      (rs[2].data || []).forEach(function (r) { setPath(next.votes, r.round_code, r.voter_id, mapVote(r)); });
+      (rs[3].data || []).forEach(function (r) { setPath(next.whispers, r.round_code, r.pid, mapWhisper(r)); });
+    }
+    STORE.people = next.people; STORE.notes = next.notes; STORE.votes = next.votes; STORE.whispers = next.whispers;
+  }
+  async function refreshOnce() {
+    await fetchRounds();
+    await fetchData(scopeCodes());
+  }
+
+  /* ── 서버 쓰기 (성공하면 메모리 캐시에도 바로 반영) ── */
+  async function sbCreateRound(r) {
+    var res = await sb.from('rounds').insert({ code: r.code, title: r.title || '', active: !!r.active });
+    if (res.error) throw res.error;
+    STORE.rounds[r.code] = { code: r.code, title: r.title || '', active: !!r.active, createdAt: Date.now() };
+  }
+  async function sbSetRoundActive(code, active) {
+    var res = await sb.from('rounds').update({ active: !!active }).eq('code', code);
+    if (res.error) throw res.error;
+    if (STORE.rounds[code]) STORE.rounds[code].active = !!active;
+  }
+  async function sbCreateParticipant(p) {
+    var res = await sb.from('participants').insert({ id: p.id, round_code: p.round, nick: p.nick, pw: p.pw, gender: p.gender, bio: p.bio || '', joined_at: iso(p.joinedAt) });
+    if (res.error) throw res.error;
+    setPath(STORE.people, p.round, p.id, p);
+  }
+  async function sbCreateNote(n) {
+    var res = await sb.from('notes').insert({ id: n.id, round_code: n.round, from_id: n.fromId, to_id: 'host', to_name: n.toName || '', content: n.text, at: iso(n.at) });
+    if (res.error) throw res.error;
+    setPath(STORE.notes, n.round, n.id, n);
+  }
+  async function sbSaveVote(v) {
+    var res = await sb.from('votes').upsert({ round_code: v.round, voter_id: v.voterId, first_choice: v.first, second_choice: v.second || null, at: iso(v.at) }, { onConflict: 'round_code,voter_id' });
+    if (res.error) throw res.error;
+    setPath(STORE.votes, v.round, v.voterId, v);
+  }
+  async function sbSaveWhisper(w) {
+    var res = await sb.from('whispers').upsert({ round_code: w.round, pid: w.pid, mission: w.mission, drawn_at: iso(w.drawnAt), done: !!w.done, done_at: w.doneAt ? iso(w.doneAt) : null, done_count: w.doneCount || 0, done_ids: w.doneIds || [] }, { onConflict: 'round_code,pid' });
+    if (res.error) throw res.error;
+    setPath(STORE.whispers, w.round, w.pid, w);
+  }
+  async function sbClearRound(code) {
+    var rs = [
+      await sb.from('notes').delete().eq('round_code', code),
+      await sb.from('votes').delete().eq('round_code', code),
+      await sb.from('whispers').delete().eq('round_code', code),
+      await sb.from('participants').delete().eq('round_code', code)
+    ];
+    rs.forEach(function (r) { if (r.error) throw r.error; });
+    STORE.people[code] = {}; STORE.notes[code] = {}; STORE.votes[code] = {}; STORE.whispers[code] = {};
+  }
+
+  function canon(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + canon(v[k]); }).join(',') + '}';
+  }
+  function fingerprint() { return canon(STORE); }
+
+  /* ── 도메인 함수 (화면은 이 함수들만 읽는다) ── */
+  function rounds() {
+    return Object.keys(STORE.rounds).map(function (k) { return STORE.rounds[k]; })
+      .sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+  }
+  function getRound(code) { return code ? (STORE.rounds[code] || null) : null; }
+  function people(code) {
+    var m = STORE.people[code] || {};
+    return Object.keys(m).map(function (k) { return m[k]; })
+      .sort(function (a, b) { return (a.joinedAt || 0) - (b.joinedAt || 0); });
+  }
+  function participant(code, id) { return (code && id) ? ((STORE.people[code] || {})[id] || null) : null; }
+  function notes(code) {
+    var m = STORE.notes[code] || {};
+    return Object.keys(m).map(function (k) { return m[k]; })
+      .sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+  }
+  function votes(code) {
+    var m = STORE.votes[code] || {};
+    return Object.keys(m).map(function (k) { return m[k]; });
+  }
+  function votesMap(code) {
+    var m = {}, s = STORE.votes[code] || {};
+    Object.keys(s).forEach(function (k) { if (s[k] && s[k].voterId) m[s[k].voterId] = s[k]; });
+    return m;
+  }
+  // 귓속말 미션: 참가자마다 레코드 하나 (whispers · round_code + pid)
+  //   { pid, round, mission(0~19), drawnAt, done, doneAt, doneCount, doneIds: [] }
+  function whisper(code, pid) { return (code && pid) ? ((STORE.whispers[code] || {})[pid] || null) : null; }
+  function whispers(code) {
+    var m = STORE.whispers[code] || {};
+    return Object.keys(m).map(function (k) { return m[k]; });
+  }
+
+  // 쌍방 매칭: 한 사람은 한 명과만 이어진다.
+  //   1단계 — 서로 1지망인 쌍 (가장 확실한 커플)
+  //   2단계 — 1단계에서 짝을 못 찾은 사람끼리, 서로가 1·2지망 안에 있으면 매칭
+  function mutualPairs(code, ps) {
+    ps = ps || people(code);
+    var vm = votesMap(code), out = [], taken = {}, i, j, a, b;
+    function picks(v, id) { return !!v && (v.first === id || v.second === id); }
+
+    for (i = 0; i < ps.length; i++) {
+      a = ps[i];
+      if (taken[a.id] || !vm[a.id]) continue;
+      for (j = 0; j < ps.length; j++) {
+        b = ps[j];
+        if (b.id === a.id || taken[b.id] || !vm[b.id]) continue;
+        if (vm[a.id].first === b.id && vm[b.id].first === a.id) {
+          out.push({ a: a, b: b, kind: '11' });
+          taken[a.id] = 1; taken[b.id] = 1;
+          break;
+        }
+      }
+    }
+    for (i = 0; i < ps.length; i++) {
+      a = ps[i];
+      if (taken[a.id] || !vm[a.id]) continue;
+      var best = null, bestScore = -1;
+      for (j = 0; j < ps.length; j++) {
+        b = ps[j];
+        if (b.id === a.id || taken[b.id] || !vm[b.id]) continue;
+        if (!picks(vm[a.id], b.id) || !picks(vm[b.id], a.id)) continue;
+        var score = (vm[a.id].first === b.id ? 1 : 0) + (vm[b.id].first === a.id ? 1 : 0);
+        if (score > bestScore) { bestScore = score; best = b; }
+      }
+      if (best) {
+        out.push({ a: a, b: best, kind: bestScore >= 1 ? '12' : '22' });
+        taken[a.id] = 1; taken[best.id] = 1;
+      }
+    }
+    return out;
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     3. 연결 · 실시간 동기화 · 설정/오류 안내 화면
+        - config.js(또는 Vercel 환경변수 /api/env)에서 Supabase 주소를 읽는다.
+        - 샘플 참가자·쪽지는 만들지 않는다. schema.sql이 1231 회차 하나만 시드한다.
+     ═══════════════════════════════════════════════════════════ */
+  function validConfig(c) {
+    if (!c) return false;
+    var u = String(c.SUPABASE_URL || '').trim(), k = String(c.SUPABASE_ANON_KEY || '').trim();
+    return /^https:\/\/[a-z0-9-]+\.supabase\.(co|in)$/i.test(u) && k.length > 20;
+  }
+  function loadConfig() {
+    var local = window.RSP_CONFIG || null;
+    if (validConfig(local)) return Promise.resolve({ SUPABASE_URL: String(local.SUPABASE_URL).trim(), SUPABASE_ANON_KEY: String(local.SUPABASE_ANON_KEY).trim() });
+    // Vercel 환경변수(SUPABASE_URL · SUPABASE_ANON_KEY)로 넣은 경우: /api/env 가 알려줘요.
+    if (typeof fetch !== 'function') return Promise.resolve(null);
+    return fetch('/api/env', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { return validConfig(j) ? { SUPABASE_URL: String(j.SUPABASE_URL).trim(), SUPABASE_ANON_KEY: String(j.SUPABASE_ANON_KEY).trim() } : null; })
+      .catch(function () { return null; });
+  }
+
+  var refreshTimer = null, refreshing = false, refreshQueued = false, pollTimer = null, rtChannel = null;
+  function scheduleRefresh(delay) {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(function () { refreshNow(); }, delay == null ? 250 : delay);
+  }
+  async function refreshNow() {
+    if (!sb || BOOT.state !== 'ready' || document.hidden) return;
+    if (refreshing) { refreshQueued = true; return; }
+    refreshing = true;
+    try { await refreshOnce(); } catch (e) { /* 일시적인 오류는 다음 폴링에서 다시 맞춰요 */ }
+    refreshing = false;
+    if (fingerprint() !== lastFp) render(true);
+    if (refreshQueued) { refreshQueued = false; scheduleRefresh(60); }
+  }
+  function startRealtime() {
+    if (!sb || typeof sb.channel !== 'function') return;
+    try {
+      var ch = sb.channel('rsp-live');
+      ['rounds', 'participants', 'notes', 'votes', 'whispers'].forEach(function (t) {
+        ch = ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, function () { scheduleRefresh(); });
+      });
+      rtChannel = ch.subscribe();
+    } catch (e) { rtChannel = null; }
+    if (!pollTimer) pollTimer = setInterval(function () { refreshNow(); }, POLL_MS);
+  }
+
+  function viewLoading() {
+    return '<main class="screen" style="padding-top:90px;align-items:center;text-align:center">' +
+      '<div class="brand">' + icon('heart', 'fill') + '<span>리치썸파티</span></div>' +
+      '<p class="screen-desc" style="margin-top:14px">파티 데이터를 불러오는 중이에요…</p>' +
+    '</main>';
+  }
+  function viewSetup() {
+    return '' +
+    '<div class="subbar"><span class="step">SETUP</span><span class="scroll-gap"></span></div>' +
+    '<main class="screen">' +
+      '<div class="head-block">' +
+        '<h2 class="screen-title">Supabase 연결만<br>하면 준비 끝!</h2>' +
+        '<p class="screen-desc">지금은 <b>SUPABASE_URL</b> · <b>SUPABASE_ANON_KEY</b>가 비어 있어요. 아래 3단계를 한 번만 해 주세요.</p>' +
+      '</div>' +
+      '<section class="card">' +
+        '<h3 class="card-title">1. Supabase 프로젝트 만들기</h3>' +
+        '<p class="card-desc">supabase.com → <b>New project</b> → Project Settings → API에서 <b>Project URL</b>과 <b>anon public key</b>를 복사해요.</p>' +
+      '</section>' +
+      '<section class="card">' +
+        '<h3 class="card-title">2. 테이블 만들기</h3>' +
+        '<p class="card-desc">Supabase → SQL Editor → New query에 저장소의 <b>schema.sql</b> 내용을 붙여넣고 <b>Run</b>을 한 번 누르면 테이블과 <b>1231</b> 회차가 생겨요.</p>' +
+      '</section>' +
+      '<section class="card">' +
+        '<h3 class="card-title">3. 주소 넣기</h3>' +
+        '<p class="card-desc">저장소의 <b>config.js</b>에 두 값을 넣고 다시 배포하거나, Vercel → Settings → Environment Variables에 <b>SUPABASE_URL</b> · <b>SUPABASE_ANON_KEY</b>를 추가해요.</p>' +
+      '</section>' +
+      '<button type="button" class="btn ghost" data-act="reboot">설정을 마쳤어요 · 다시 확인</button>' +
+    '</main>';
+  }
+  function viewBootError() {
+    return '' +
+    '<div class="subbar"><span class="step">CONNECTION</span><span class="scroll-gap"></span></div>' +
+    '<main class="screen">' +
+      '<div class="head-block">' +
+        '<h2 class="screen-title">연결에 문제가<br>있어요</h2>' +
+        '<p class="screen-desc">' + esc(BOOT.error || '알 수 없는 오류') + '</p>' +
+      '</div>' +
+      (BOOT.detail ? '<section class="card"><p class="card-desc">' + esc(BOOT.detail) + '</p></section>' : '') +
+      '<button type="button" class="btn primary" data-act="reboot">다시 시도</button>' +
+    '</main>';
+  }
+
+  async function boot() {
+    BOOT.state = 'loading'; BOOT.error = null; BOOT.detail = null;
+    render();
+    var cfg = await loadConfig();
+    if (!cfg) { BOOT.state = 'setup'; render(); return; }
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      BOOT.state = 'error'; BOOT.error = 'Supabase 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      render(); return;
+    }
+    if (sb && typeof sb.removeAllChannels === 'function') { try { sb.removeAllChannels(); } catch (e) {} rtChannel = null; }
+    sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+
+    var ss = loadSession();
+    if (ss.view === 'guest') S.view = 'guest';
+    else if (ss.view === 'op' && S.opAuthed) S.view = 'op';
+    else if (ss.view === 'auth') S.view = 'auth';
+    else if (ss.view === 'code') S.view = 'code';
+    else if (ss.view === 'pin') S.view = 'pin';
+    else S.view = 'landing';
+
+    try { await refreshOnce(); }
+    catch (e) {
+      BOOT.state = 'error'; BOOT.error = errText(e); BOOT.detail = errMessage(e);
+      render(); return;
+    }
+
+    if (S.view === 'guest' && !guestReady()) { S.view = 'landing'; S.meId = null; }
+    if (S.view === 'auth' && !getRound(S.round)) { S.view = 'code'; S.round = null; }
+    if (S.view === 'op') ensureOpRound();
+
+    BOOT.state = 'ready';
+    persistSession();
+    render();
+    startRealtime();
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     4. 화면 상태 (메모리) · 세션 (localStorage)
+     ═══════════════════════════════════════════════════════════ */
+  var S = {
+    view: 'landing',   // landing | code | auth | guest | pin | op
+    round: null,       // 게스트가 들어온 회차 코드
+    meId: null,        // 로그인한 참가자 id
+    opRound: null,     // 운영자 콘솔이 보고 있는 회차
+    opAuthed: false,
+    authTab: 'signup',
+    gtab: 'people',    // people | notes | whisper | vote | me
+    gfilter: 'all',    // all | M | F
+    whisperHide: false,
+    voteEditing: false,
+    otab: 'people',    // people | notes | vote | rounds
+    resetAsk: false
+  };
+  var lastFp = '';
+
+  function loadSession() {
+    try { return JSON.parse(localStorage.getItem(SESSION_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function persistSession() {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        view: S.view, round: S.round, meId: S.meId, opRound: S.opRound, opAuthed: S.opAuthed,
+        gtab: S.gtab, otab: S.otab
+      }));
+    } catch (e) {}
+  }
+  function getMe() { return participant(S.round, S.meId); }
+  function guestReady() { return !!(S.round && getRound(S.round) && getMe()); }
+  function ensureOpRound() {
+    var rs = rounds();
+    if (!rs.length) { S.opRound = null; return; }
+    var ok = rs.some(function (r) { return r.code === S.opRound; });
+    if (!ok) {
+      var act = rs.filter(function (r) { return r.active; })[0] || rs[0];
+      S.opRound = act.code;
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     5. 화면 (view)
+     ═══════════════════════════════════════════════════════════ */
+  function viewLanding() {
+    var ready = guestReady();
+    var me = ready ? getMe() : null;
+    return '' +
+    '<header class="topbar">' +
+      '<div class="brand">' + icon('heart', 'fill') + '<span>리치썸파티</span></div>' +
+      '<a class="ig-link" href="' + IG_URL + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📷</span> 인스타그램</a>' +
+    '</header>' +
+    '<section class="hero">' +
+      '<span class="hero-date">2026. 12. 31 (목) · 단 하루 연말특집</span>' +
+      '<span class="spark s1" aria-hidden="true">✦</span><span class="spark s2" aria-hidden="true">✦</span>' +
+      icon('heart', 'fill hero-heart') +
+      '<h1 class="wordmark" aria-label="RICH">RICH</h1>' +
+      '<div class="submark">SOME PARTY</div>' +
+      '<div class="kname">리치썸파티</div>' +
+      '<p class="hero-tag">1992~2007 솔로 남녀 · 당산역 1분 거리</p>' +
+    '</section>' +
+    '<section class="ticket" aria-label="입장">' +
+      '<div class="ticket-head"><span>ADMIT ONE</span><span>NO. 1231</span></div>' +
+      '<div class="cd-row"><span>파티 시작까지</span><strong id="cd">D-2</strong></div>' +
+      '<button type="button" class="btn primary" data-act="go-code">' + (ready ? esc(me.nick) + '님으로 계속 입장' : '게스트 입장') + icon('arrow-right') + '</button>' +
+      '<button type="button" class="btn ghost" data-act="go-op">운영자 콘솔</button>' +
+      '<div class="perf" aria-hidden="true"><i class="notch l"></i><i class="notch r"></i></div>' +
+      '<div class="stub" aria-hidden="true">' +
+        '<div class="barcode"></div>' +
+        '<div class="stub-text"><span>2026. 12. 31 THU</span><span>RICH SOME PARTY</span></div>' +
+      '</div>' +
+    '</section>' +
+    '<footer class="land-foot">' +
+      (ready ? esc(me.nick) + '님은 입장한 상태예요 · 다른 닉네임으로 바꾸려면 <b>내 정보</b>에서 로그아웃하세요.<br>' : '') +
+      '호스트 리치 · 인스타그램 <b>@seungyeon.film</b> 임시 연결' +
+    '</footer>';
+  }
+
+  function viewCode() {
+    return '' +
+    '<div class="subbar">' +
+      '<button type="button" class="icon-btn" data-act="nav" data-to="landing" aria-label="뒤로">' + icon('back') + '</button>' +
+      '<span class="step">STEP 1 / 2</span>' +
+      '<span class="scroll-gap"></span>' +
+    '</div>' +
+    '<main class="screen">' +
+      '<div class="head-block">' +
+        '<h2 class="screen-title">회차 코드를<br>입력해 주세요</h2>' +
+        '<p class="screen-desc">운영자가 안내한 4자리 회차 코드로 입장해요.</p>' +
+      '</div>' +
+      '<form class="form" data-form="code" novalidate>' +
+        '<input class="code-input" name="code" data-digits data-max="4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="회차 코드 4자리" data-autofocus>' +
+        '<p class="form-error" id="codeErr" role="alert"></p>' +
+        '<button type="submit" class="btn primary">다음' + icon('arrow-right') + '</button>' +
+      '</form>' +
+      '<p class="tiny-note">회차 코드는 파티 시작할 때 호스트가 안내해 드려요.</p>' +
+    '</main>';
+  }
+
+  function viewAuth() {
+    var r = getRound(S.round);
+    var rTitle = r && r.title ? r.title : '';
+    var signup = S.authTab === 'signup';
+    var body;
+    if (signup) {
+      body = '' +
+      '<form class="form" data-form="signup" novalidate>' +
+        '<div class="secret-note" role="note">' +
+          '<strong>🤫 나이 · 직업은 비밀!</strong>' +
+          '<span>나이랑 직업은 <b>2부에서 공개</b>돼요.</span>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="su-nick">닉네임</label>' +
+          '<input class="input" id="su-nick" name="nick" maxlength="10" autocomplete="off" placeholder="참가자들에게 보일 이름">' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="su-pw">비밀번호 <span class="opt">숫자 4자리</span></label>' +
+          '<input class="input" id="su-pw" name="pw" type="password" inputmode="numeric" data-digits data-max="4" maxlength="4" autocomplete="off" placeholder="••••">' +
+        '</div>' +
+        '<div class="field">' +
+          '<label id="g-lab">성별</label>' +
+          '<div class="gender" role="radiogroup" aria-labelledby="g-lab">' +
+            '<input type="hidden" name="gender" value="">' +
+            '<button type="button" class="g-opt M" data-act="gender" data-g="M" role="radio" aria-checked="false"><i class="dot M"></i>남성</button>' +
+            '<button type="button" class="g-opt F" data-act="gender" data-g="F" role="radio" aria-checked="false"><i class="dot F"></i>여성</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="su-bio">나의 장점 <span class="opt">선택 · <span id="bioCount">0</span>/30</span></label>' +
+          '<input class="input" id="su-bio" name="bio" maxlength="30" data-count="bioCount" autocomplete="off" placeholder="예: 자기관리 잘하고 다정해요">' +
+        '</div>' +
+        '<p class="form-error" id="authErr" role="alert"></p>' +
+        '<button type="submit" class="btn primary">입장하기</button>' +
+      '</form>';
+    } else {
+      body = '' +
+      '<form class="form" data-form="login" novalidate>' +
+        '<div class="field">' +
+          '<label for="li-nick">닉네임</label>' +
+          '<input class="input" id="li-nick" name="nick" maxlength="10" autocomplete="off" placeholder="입장할 때 정한 닉네임">' +
+        '</div>' +
+        '<div class="field">' +
+          '<label for="li-pw">비밀번호</label>' +
+          '<input class="input" id="li-pw" name="pw" type="password" inputmode="numeric" data-digits data-max="4" maxlength="4" autocomplete="off" placeholder="숫자 4자리">' +
+        '</div>' +
+        '<p class="form-error" id="authErr" role="alert"></p>' +
+        '<button type="submit" class="btn primary">로그인</button>' +
+      '</form>';
+    }
+    return '' +
+    '<div class="subbar">' +
+      '<button type="button" class="icon-btn" data-act="nav" data-to="code" aria-label="뒤로">' + icon('back') + '</button>' +
+      '<span class="step">STEP 2 / 2</span>' +
+      '<span class="scroll-gap"></span>' +
+    '</div>' +
+    '<main class="screen">' +
+      '<div class="head-block">' +
+        '<span class="round-pill">회차 ' + esc(S.round) + (rTitle ? ' · ' + esc(rTitle) : '') + '</span>' +
+        '<h2 class="screen-title">' + (signup ? '처음 오셨다면<br>신규 입장' : '다시 오셨다면<br>로그인') + '</h2>' +
+      '</div>' +
+      '<div class="seg" role="tablist" aria-label="입장 방식">' +
+        '<button type="button" class="' + (signup ? 'active' : '') + '" role="tab" aria-selected="' + signup + '" data-act="auth-tab" data-tab="signup">신규 입장</button>' +
+        '<button type="button" class="' + (!signup ? 'active' : '') + '" role="tab" aria-selected="' + (!signup) + '" data-act="auth-tab" data-tab="login">로그인</button>' +
+      '</div>' +
+      body +
+      '<p class="notice">원활한 모임 운영을 위해 운영자가 부적절한 메시지를 모니터링할 수 있습니다.</p>' +
+    '</main>';
+  }
+
+  /* ── 게스트 메인 ── */
+  function viewGuest() {
+    var me = getMe();
+    var ps = people(S.round);
+    var tabs = [
+      ['people', '참가자', 'people'],
+      ['notes', '익명 쪽지', 'note'],
+      ['whisper', '귓속말', 'whisper'],
+      ['vote', '호감 투표', 'heart'],
+      ['me', '내 정보', 'user']
+    ];
+    var pane;
+    if (S.gtab === 'notes') pane = guestNotes(me);
+    else if (S.gtab === 'whisper') pane = guestWhisper(me);
+    else if (S.gtab === 'vote') pane = guestVote(me, ps);
+    else if (S.gtab === 'me') pane = guestMe(me);
+    else pane = guestPeople(me, ps);
+
+    return '' +
+    '<header class="appbar">' +
+      '<div class="brand sm">' + icon('heart', 'fill') + '<span>리치썸파티</span></div>' +
+      '<div class="appbar-right">' +
+        '<span class="round-pill">회차 ' + esc(S.round) + '</span>' +
+        '<button type="button" class="me-chip" data-act="gtab" data-tab="me" aria-label="내 정보 열기">' + av(me, 'sm') + '<b>' + esc(me.nick) + '</b></button>' +
+      '</div>' +
+    '</header>' +
+    '<main class="screen has-tabs">' + pane + '</main>' +
+    '<nav class="tabbar" aria-label="메인 메뉴"><div class="tabbar-inner" style="--n:5">' +
+      tabs.map(function (t) {
+        var on = S.gtab === t[0];
+        return '<button type="button" class="tab ' + (on ? 'active' : '') + '" data-act="gtab" data-tab="' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '>' +
+          icon(t[2]) + '<span>' + t[1] + '</span>' +
+        '</button>';
+      }).join('') +
+    '</div></nav>';
+  }
+
+  function guestPeople(me, ps) {
+    var mN = ps.filter(function (p) { return p.gender === 'M'; }).length;
+    var fN = ps.length - mN;
+    var list = ps.filter(function (p) { return S.gfilter === 'all' || p.gender === S.gfilter; });
+    var rows = list.map(function (p) {
+      var isMe = p.id === me.id;
+      var body = av(p) +
+        '<span class="p-info">' +
+          '<span class="p-top"><strong class="p-name">' + esc(p.nick) + '</strong>' +
+            '<span class="badge ' + p.gender + '">' + (p.gender === 'M' ? '남' : '여') + '</span>' +
+            (isMe ? '<span class="badge me">나</span>' : '') +
+          '</span>' +
+          '<span class="p-bio">' + (p.bio ? esc(p.bio) : '나의 장점이 없어요') + '</span>' +
+        '</span>';
+      return '<div class="person static">' + body + '</div>';
+    }).join('');
+
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">참가자</h2><span class="pane-sub">' + ps.length + '명 입장 · 남 ' + mN + ' · 여 ' + fN + '</span></div>' +
+    '<div class="chips" role="group" aria-label="성별 필터">' +
+      '<button type="button" class="chip ' + (S.gfilter === 'all' ? 'active' : '') + '" data-act="gfilter" data-g="all">전체 ' + ps.length + '</button>' +
+      '<button type="button" class="chip ' + (S.gfilter === 'M' ? 'active' : '') + '" data-act="gfilter" data-g="M"><i class="dot M"></i>남성 ' + mN + '</button>' +
+      '<button type="button" class="chip ' + (S.gfilter === 'F' ? 'active' : '') + '" data-act="gfilter" data-g="F"><i class="dot F"></i>여성 ' + fN + '</button>' +
+    '</div>' +
+    '<div class="people">' + (rows || '<div class="empty"><p>조건에 맞는 참가자가 없어요.</p></div>') + '</div>' +
+    '<p class="tiny-note">마음에 드는 분은 호감 투표 탭에서 1지망·2지망으로 선택할 수 있어요.</p>';
+  }
+
+  function guestNotes(me) {
+    var sent = notes(S.round).filter(function (n) { return n.fromId === me.id && n.toId === 'host'; });
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">익명 쪽지</h2><span class="pane-sub">리치에게만 전달</span></div>' +
+    '<section class="quote-card">' +
+      '<p class="quote-main">대화를 못 해봤나요? 상대가 궁금한가요?<br>익명의 힘을 빌리세요!!</p>' +
+      '<p class="quote-sub">전송된 쪽지는 다른 참가자에게 보이지 않고, 호스트 리치에게만 전달됩니다.</p>' +
+    '</section>' +
+    '<div class="tips">' +
+      '<div class="tips-head"><span>추천 멘트</span><span class="quick-sub">눌러서 바로 채워요</span></div>' +
+      '<div class="tip-chips">' + NOTE_TIPS.map(function (t) {
+        return '<button type="button" class="tip-chip" data-act="note-chip" data-text="' + esc(t) + '">' + esc(t) + '</button>';
+      }).join('') + '</div>' +
+    '</div>' +
+    '<form class="form" data-form="note" novalidate>' +
+      '<div class="field">' +
+        '<label for="note-to">누구에게 <span class="opt">필수 · 상대방 닉네임</span></label>' +
+        '<input class="input" id="note-to" name="toName" maxlength="20" autocomplete="off" placeholder="예: 상대방 닉네임 (예: 연성 · 회색가디건)">' +
+      '</div>' +
+      '<div class="field">' +
+        '<label for="note-text">쪽지 내용 <span class="opt"><span id="noteCount">0</span>/200</span></label>' +
+        '<textarea class="input" id="note-text" name="text" maxlength="200" data-count="noteCount" placeholder="예: 너 옆자리 가도 돼?"></textarea>' +
+      '</div>' +
+      '<p class="form-error" id="noteErr" role="alert"></p>' +
+      '<button type="submit" class="btn primary">' + icon('send') + '호스트에게 보내기</button>' +
+    '</form>' +
+    '<p class="tiny-note">다른 참가자에게는 보이지 않아요 · 호스트 리치는 내용과 보낸 사람을 확인할 수 있어요.</p>' +
+    (sent.length ?
+      '<section class="sec">' +
+        '<div class="sec-head"><h3 class="sec-title">내가 보낸 쪽지</h3><span class="count">' + sent.length + '통</span></div>' +
+        '<div class="notes-list">' + sent.map(function (n) {
+          return '<article class="note">' +
+            '<div class="note-top"><span class="note-from">호스트 리치에게 전달됨</span><time>' + fmtWhen(n.at) + '</time></div>' +
+            (n.toName ? '<div class="note-target">→ ' + esc(n.toName) + '</div>' : '') +
+            '<p class="note-text">' + esc(n.text) + '</p>' +
+          '</article>';
+        }).join('') + '</div>' +
+      '</section>' : '');
+  }
+
+  /* ── 귓속말 게임 ── */
+  function guestWhisper(me) {
+    var w = whisper(S.round, me.id);
+    var doneCount = w && w.doneCount ? w.doneCount : 0;
+    var has = !!(w && typeof w.mission === 'number' && WHISPER_MISSIONS[w.mission]);
+    var hidden = S.whisperHide && has;
+    var missionHtml = !has ? '' : (hidden
+      ? '<div class="whisper-hidden"><strong>🙈 미션을 가리고 있어요</strong><span>옆 사람이 안 볼 때 다시 보기를 눌러 주세요</span></div>'
+      : '<p class="whisper-mission">' + esc(WHISPER_MISSIONS[w.mission]) + '</p>');
+    var peekBtn = '<button type="button" class="peek-btn" data-act="whisper-peek" aria-pressed="' + (hidden ? 'true' : 'false') + '">' + icon(hidden ? 'eye-off' : 'eye') + (hidden ? '미션 보기' : '가리기') + '</button>';
+    var noHead = '<span class="whisper-no"><small>MISSION</small>' + p2(w ? w.mission + 1 : 1) + ' / ' + WHISPER_MISSIONS.length + '</span>';
+    var card;
+
+    if (!has) {
+      card = '<section class="whisper-card" aria-label="귓속말 미션">' +
+        '<div class="whisper-empty">' + icon('whisper') +
+          '<p>아직 뽑은 미션이 없어요.<br>버튼을 눌러 오늘의 귓속말 미션을 뽑아 보세요.</p>' +
+        '</div>' +
+        '<div class="whisper-actions">' +
+          '<button type="button" class="btn primary" data-act="whisper-draw">🎲 미션 뽑기</button>' +
+        '</div>' +
+        '<p class="whisper-foot">미션 ' + WHISPER_MISSIONS.length + '개 중 랜덤으로 1개 · 여러 라운드 가능</p>' +
+      '</section>';
+    } else if (w.done) {
+      card = '<section class="whisper-card done" aria-label="귓속말 미션">' +
+        '<div class="whisper-top">' + noHead + peekBtn + '</div>' +
+        missionHtml +
+        '<span class="whisper-done-stamp">' + icon('check') + '미션 완료! · ' + fmtWhen(w.doneAt || w.drawnAt) + '</span>' +
+        '<div class="whisper-actions">' +
+          '<button type="button" class="btn primary" data-act="whisper-draw">새 미션 다시 뽑기</button>' +
+        '</div>' +
+        '<p class="whisper-foot">오늘 완료 ' + doneCount + '회</p>' +
+      '</section>';
+    } else {
+      card = '<section class="whisper-card on" aria-label="귓속말 미션">' +
+        '<div class="whisper-top">' + noHead + peekBtn + '</div>' +
+        missionHtml +
+        '<div class="whisper-actions">' +
+          '<button type="button" class="btn primary" data-act="whisper-done">✅ 미션 완료!</button>' +
+        '</div>' +
+        '<p class="whisper-foot">' + fmtWhen(w.drawnAt) + ' 뽑음 · 미션을 다 하면 완료 버튼을 눌러 주세요</p>' +
+      '</section>';
+    }
+
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">귓속말</h2><span class="pane-sub">완료 ' + doneCount + '회</span></div>' +
+    '<section class="whisper-rule" aria-label="귓속말 게임 규칙">' +
+      '<span class="whisper-kicker">' + icon('whisper') + 'WHISPER GAME</span>' +
+      '<p class="whisper-rule-main">무조건 이성에게!</p>' +
+      '<p class="whisper-rule-sub">전체 테이블! 상대방이 마시면 귓속말로 뽑은 내용을 알려주세요</p>' +
+    '</section>' +
+    card +
+    '<p class="tiny-note">뽑은 미션과 완료 기록은 저장돼서 새로고침해도 그대로 남아요.</p>';
+  }
+
+  function guestVote(me, ps) {
+    var vm = votesMap(S.round);
+    var my = vm[me.id];
+    var byId = {};
+    ps.forEach(function (p) { byId[p.id] = p; });
+    var others = ps.filter(function (p) { return p.id !== me.id; });
+
+    var html = '<div class="pane-head"><h2 class="pane-title">호감 투표</h2><span class="pane-sub">호스트만 집계</span></div>';
+
+    if (my && !S.voteEditing) {
+      var f = byId[my.first], s = my.second ? byId[my.second] : null;
+      html += '' +
+      '<section class="card">' +
+        '<div class="card-head"><h3 class="card-title">내 호감 투표</h3><span class="pill voted">제출 완료</span></div>' +
+        '<p class="card-desc">투표가 완료되었습니다! 결과는 호스트가 따로 안내해 드립니다.</p>' +
+        '<div class="pick-row"><span class="rank">1</span>' + (f ? av(f, 'sm') : '') + '<span class="pick-name">' + (f ? esc(f.nick) : '-') + '</span><span class="pick-lab">1지망</span></div>' +
+        (s
+          ? '<div class="pick-row"><span class="rank two">2</span>' + av(s, 'sm') + '<span class="pick-name">' + esc(s.nick) + '</span><span class="pick-lab">2지망</span></div>'
+          : '<div class="pick-row"><span class="rank two">2</span><span class="pick-name none">2지망 없음</span></div>') +
+        '<p class="card-foot">' + fmtWhen(my.at) + ' 제출 · 내 선택은 다른 참가자에게 보이지 않아요.</p>' +
+        '<button type="button" class="btn ghost sm" data-act="vote-edit">투표 수정하기</button>' +
+      '</section>';
+    } else {
+      html += '' +
+      '<form class="form" data-form="vote" novalidate>' +
+        '<div class="card">' +
+          '<h3 class="card-title">최종 매칭 희망 선택</h3>' +
+          '<p class="card-desc">마음에 드는 분을 1지망·2지망으로 골라 주세요. 선택 내역과 매칭 결과는 호스트만 확인해요.</p>' +
+          '<div class="field">' +
+            '<label for="v-first">1지망 <span class="opt">필수</span></label>' +
+            '<select class="input" id="v-first" name="first" data-vote-first>' +
+              '<option value="">1지망을 선택해 주세요</option>' +
+              others.map(function (p) { return '<option value="' + p.id + '"' + (my && my.first === p.id ? ' selected' : '') + '>' + esc(p.nick) + ' (' + (p.gender === 'M' ? '남' : '여') + ')</option>'; }).join('') +
+            '</select>' +
+          '</div>' +
+          '<div class="field">' +
+            '<label for="v-second">2지망 <span class="opt">선택</span></label>' +
+            '<select class="input" id="v-second" name="second">' +
+              '<option value="">2지망 없음</option>' +
+              others.map(function (p) { return '<option value="' + p.id + '"' + (my && my.second === p.id ? ' selected' : '') + '>' + esc(p.nick) + ' (' + (p.gender === 'M' ? '남' : '여') + ')</option>'; }).join('') +
+            '</select>' +
+          '</div>' +
+          '<p class="form-error" id="voteErr" role="alert"></p>' +
+          '<button type="submit" class="btn primary">' + (my ? '수정한 투표 제출' : '호감 투표 제출') + '</button>' +
+          (my ? '<button type="button" class="btn quiet sm" data-act="vote-cancel">취소</button>' : '') +
+        '</div>' +
+      '</form>' +
+      '<p class="tiny-note">선택은 다른 참가자에게 보이지 않고, 결과는 호스트가 따로 안내해 드립니다.</p>';
+    }
+    return html;
+  }
+
+  function guestMe(me) {
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">내 정보</h2></div>' +
+    '<section class="card profile-card">' +
+      av(me, 'lg') +
+      '<div class="profile-main">' +
+        '<div class="p-top"><strong class="p-name lg">' + esc(me.nick) + '</strong><span class="badge ' + me.gender + '">' + (me.gender === 'M' ? '남성' : '여성') + '</span></div>' +
+        '<p class="profile-bio">' + (me.bio ? esc(me.bio) : '나의 장점이 아직 없어요') + '</p>' +
+        '<p class="profile-meta">회차 ' + esc(S.round) + ' · ' + fmtWhen(me.joinedAt) + ' 입장</p>' +
+      '</div>' +
+    '</section>' +
+    '<p class="notice">원활한 모임 운영을 위해 운영자가 부적절한 메시지를 모니터링할 수 있습니다.</p>' +
+    '<div class="me-actions">' +
+      '<button type="button" class="btn ghost" data-act="go-op">운영자 콘솔 열기</button>' +
+      '<button type="button" class="btn quiet" data-act="logout">다른 닉네임으로 입장하기</button>' +
+    '</div>';
+  }
+
+  function viewPin() {
+    return '' +
+    '<div class="subbar">' +
+      '<button type="button" class="icon-btn" data-act="nav" data-to="landing" aria-label="뒤로">' + icon('back') + '</button>' +
+      '<span class="step">HOST ONLY</span>' +
+      '<span class="scroll-gap"></span>' +
+    '</div>' +
+    '<main class="screen">' +
+      '<div class="head-block">' +
+        '<h2 class="screen-title">운영자 콘솔</h2>' +
+        '<p class="screen-desc">호스트 리치 전용 화면이에요. 운영자 PIN을 입력해 주세요.</p>' +
+      '</div>' +
+      '<form class="form" data-form="pin" novalidate>' +
+        '<div class="field">' +
+          '<label for="op-pin">운영자 PIN</label>' +
+          '<input class="input pin-input" id="op-pin" name="pin" type="password" inputmode="numeric" data-digits data-max="4" maxlength="4" autocomplete="off" placeholder="••••" data-autofocus>' +
+        '</div>' +
+        '<p class="form-error" id="pinErr" role="alert"></p>' +
+        '<button type="submit" class="btn primary">' + icon('lock') + '콘솔 열기</button>' +
+      '</form>' +
+      '<p class="tiny-note">콘솔에서는 참가자·쪽지·투표·매칭 결과를 실시간으로 볼 수 있어요.</p>' +
+    '</main>';
+  }
+
+  /* ── 운영자 콘솔 ── */
+  function viewOp() {
+    var rs = rounds();
+    if (!rs.length) {
+      return '' +
+      '<header class="opbar">' +
+        '<div class="opbar-main">' +
+          '<div class="op-kicker">HOST CONSOLE</div>' +
+          '<h1 class="op-title">운영자 콘솔</h1>' +
+        '</div>' +
+        '<button type="button" class="btn ghost sm" data-act="op-exit">나가기</button>' +
+      '</header>' +
+      '<main class="screen op-screen">' + opRounds() + '</main>';
+    }
+    ensureOpRound();
+    var r = getRound(S.opRound);
+    var ps = people(S.opRound), ns = notes(S.opRound), vm = votesMap(S.opRound);
+    var pairCount = mutualPairs(S.opRound, ps).length;
+    var opTabs = [['people', '참가자', 'people'], ['notes', '쪽지', 'note'], ['vote', '투표·매칭', 'heart'], ['rounds', '회차', 'ticket']];
+    var pane;
+    if (S.otab === 'notes') pane = opNotes(r);
+    else if (S.otab === 'vote') pane = opVote(r);
+    else if (S.otab === 'rounds') pane = opRounds();
+    else pane = opPeople(r);
+
+    return '' +
+    '<header class="opbar">' +
+      '<div class="opbar-main">' +
+        '<div class="op-kicker">HOST CONSOLE</div>' +
+        '<h1 class="op-title">운영자 콘솔</h1>' +
+      '</div>' +
+      '<button type="button" class="btn ghost sm" data-act="op-exit">나가기</button>' +
+    '</header>' +
+    '<div class="op-roundbar">' +
+      '<span class="live-dot" aria-hidden="true"></span>' +
+      '<select class="round-select" data-op-round aria-label="관리할 회차 선택">' +
+        rs.map(function (x) { return '<option value="' + esc(x.code) + '"' + (x.code === S.opRound ? ' selected' : '') + '>회차 ' + esc(x.code) + ' · ' + esc(x.title || '') + '</option>'; }).join('') +
+      '</select>' +
+      '<span class="pill ' + (r.active ? 'on' : 'off') + '">' + (r.active ? '입장 가능' : '마감됨') + '</span>' +
+    '</div>' +
+    '<section class="op-stats" aria-label="현재 회차 현황">' +
+      '<div class="stat"><strong>' + ps.length + '</strong><span>참가자</span></div>' +
+      '<div class="stat"><strong>' + ns.length + '</strong><span>쪽지</span></div>' +
+      '<div class="stat"><strong>' + Object.keys(vm).length + '/' + ps.length + '</strong><span>투표</span></div>' +
+      '<div class="stat"><strong class="' + (pairCount ? 'hot' : '') + '">' + pairCount + '</strong><span>커플</span></div>' +
+    '</section>' +
+    '<main class="screen op-screen has-tabs">' + pane + '</main>' +
+    '<nav class="tabbar" aria-label="운영자 메뉴"><div class="tabbar-inner" style="--n:4">' +
+      opTabs.map(function (t) {
+        var on = S.otab === t[0];
+        return '<button type="button" class="tab ' + (on ? 'active' : '') + '" data-act="otab" data-tab="' + t[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + icon(t[2]) + '<span>' + t[1] + '</span></button>';
+      }).join('') +
+    '</div></nav>';
+  }
+
+  function opPeople(r) {
+    var ps = people(r.code);
+    var vm = votesMap(r.code);
+    var wm = {};
+    whispers(r.code).forEach(function (w) { if (w && w.pid) wm[w.pid] = w; });
+    var wDrawn = 0, wActive = 0, wDoneTotal = 0;
+    ps.forEach(function (p) {
+      var w = wm[p.id];
+      if (!w) return;
+      wDrawn++;
+      wDoneTotal += (w.doneCount || 0);
+      if (!w.done) wActive++;
+    });
+    var mN = ps.filter(function (p) { return p.gender === 'M'; }).length;
+    var fN = ps.length - mN;
+    var sorted = ps.slice().sort(function (a, b) { return (b.joinedAt || 0) - (a.joinedAt || 0); });
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">참가자 현황</h2><span class="pane-sub">실시간</span></div>' +
+    '<div class="count-cards">' +
+      '<div class="cc M"><span class="cc-num">' + mN + '</span><span class="cc-lab"><i class="dot M"></i>남성</span></div>' +
+      '<div class="cc F"><span class="cc-num">' + fN + '</span><span class="cc-lab"><i class="dot F"></i>여성</span></div>' +
+      '<div class="cc"><span class="cc-num">' + ps.length + '</span><span class="cc-lab">전체</span></div>' +
+    '</div>' +
+    '<section class="card whisper-sum">' +
+      '<div class="card-head"><h3 class="card-title">귓속말 게임 현황</h3><span class="pill ' + (wActive ? 'on' : 'off') + '">진행 중 ' + wActive + '명</span></div>' +
+      '<p class="card-desc">미션을 뽑은 참가자 ' + wDrawn + '명 · 지금 진행 중 ' + wActive + '명 · 완료 총 ' + wDoneTotal + '회</p>' +
+    '</section>' +
+    '<ul class="op-people">' + (sorted.map(function (p) {
+      var w = wm[p.id];
+      var mTxt = (w && typeof w.mission === 'number' && WHISPER_MISSIONS[w.mission]) ? ('미션 ' + (w.mission + 1) + ' · ' + WHISPER_MISSIONS[w.mission]) : '';
+      var wHtml;
+      if (!w) wHtml = '<div class="op-wmeta"><span class="pill sample">귓속말 안 뽑음</span></div>';
+      else if (w.done) wHtml = '<div class="op-wmeta"><span class="pill voted">완료 ' + (w.doneCount || 0) + '회</span><span>' + esc(mTxt) + ' · ' + fmtWhen(w.doneAt || w.drawnAt) + ' 완료</span></div>';
+      else wHtml = '<div class="op-wmeta"><span class="pill pending">진행 중</span><span>' + esc(mTxt) + ' · 완료 ' + (w.doneCount || 0) + '회</span></div>';
+      return '<li class="op-person">' + av(p, 'sm') +
+        '<div class="op-pmain">' +
+          '<div class="p-top"><strong class="p-name">' + esc(p.nick) + '</strong><span class="badge ' + p.gender + '">' + (p.gender === 'M' ? '남' : '여') + '</span></div>' +
+          '<div class="p-bio">' + (p.bio ? esc(p.bio) : '나의 장점 없음') + '</div>' +
+          '<div class="op-pmeta">' + fmtWhen(p.joinedAt) + ' 입장</div>' +
+          wHtml +
+        '</div>' +
+        (vm[p.id] ? '<span class="pill voted">투표 완료</span>' : '<span class="pill pending">미투표</span>') +
+      '</li>';
+    }).join('') || '<li><div class="empty"><p>아직 입장한 참가자가 없어요.</p></div></li>') + '</ul>';
+  }
+
+  function opNotes(r) {
+    var ns = notes(r.code);
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">호스트에게 온 쪽지</h2><span class="pane-sub">' + ns.length + '통 · 실시간</span></div>' +
+    '<p class="pane-note">참가자들이 <b>호스트 리치에게만</b> 보낸 익명 쪽지예요. 보낸 사람과 내용이 여기 모두 보여요.</p>' +
+    '<div class="notes-list">' + (ns.map(function (n) {
+      var from = participant(n.round || r.code, n.fromId);
+      var fromName = from ? from.nick : '(알 수 없음)';
+      var g = from ? from.gender : 'M';
+      return '<article class="op-note">' +
+        '<div class="note-top">' +
+          '<span class="route">' +
+            '<i class="dot ' + g + '"></i><b>' + esc(fromName) + '</b>' +
+            '<span class="badge ' + g + '">' + (g === 'M' ? '남' : '여') + '</span>' +
+            icon('arrow-right') +
+            '<b>호스트</b>' +
+          '</span>' +
+          '<time>' + fmtWhen(n.at) + '</time>' +
+        '</div>' +
+        (n.toName ? '<div class="op-target">' + icon('send') + '<span>대상</span><b>' + esc(n.toName) + '</b></div>' : '') +
+        '<p class="op-note-text">' + esc(n.text) + '</p>' +
+      '</article>';
+    }).join('') || '<div class="empty">' + icon('note') + '<p>아직 오간 쪽지가 없어요.</p></div>') + '</div>';
+  }
+
+  function opVote(r) {
+    var ps = people(r.code);
+    var vm = votesMap(r.code);
+    var byId = {};
+    ps.forEach(function (p) { byId[p.id] = p; });
+    var pairs = mutualPairs(r.code, ps);
+    var voted = ps.filter(function (p) { return vm[p.id]; }).length;
+    var pending = ps.filter(function (p) { return !vm[p.id]; });
+    var done = ps.filter(function (p) { return vm[p.id]; }).sort(function (a, b) { return vm[b.id].at - vm[a.id].at; });
+    var unmatched = ps.filter(function (p) {
+      return !pairs.some(function (pr) { return pr.a.id === p.id || pr.b.id === p.id; });
+    });
+
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">호감 투표 · 매칭</h2><span class="pane-sub">' + voted + '/' + ps.length + ' 투표</span></div>' +
+    '<section class="card host-card">' +
+      '<div class="card-head"><h3 class="card-title">호스트 전용 집계</h3><span class="pill on">게스트 비공개</span></div>' +
+      '<p class="card-desc">쌍방 매칭 결과와 참가자별 1지망·2지망 내역은 이 콘솔에서만 보여요. 게스트 화면에는 결과가 표시되지 않아요.</p>' +
+    '</section>' +
+    '<section class="sec">' +
+      '<div class="sec-head"><h3 class="sec-title">쌍방 매칭</h3><span class="count">' + pairs.length + '쌍</span></div>' +
+      (pairs.length
+        ? '<div class="couples">' + pairs.map(function (pr) {
+            return '<div class="couple">' +
+              '<span class="couple-pair">' + av(pr.a, 'sm') + '<strong>' + esc(pr.a.nick) + '</strong>' + icon('heart', 'fill') + av(pr.b, 'sm') + '<strong>' + esc(pr.b.nick) + '</strong></span>' +
+              '<span class="kind">' + kindBadge(pr.kind) + '</span>' +
+            '</div>';
+          }).join('') + '</div>'
+        : '<p class="pane-note">' + (ps.length ? '아직 서로를 선택한 커플이 없어요.' : '참가자가 아직 없어요.') + '</p>') +
+      (unmatched.length && ps.length ? '<p class="unmatched">미매칭 ' + unmatched.length + '명 · ' + unmatched.map(function (p) { return esc(p.nick); }).join(', ') + '</p>' : '') +
+    '</section>' +
+    '<section class="sec">' +
+      '<div class="sec-head"><h3 class="sec-title">개별 투표 현황</h3><span class="count">' + voted + '/' + ps.length + '</span></div>' +
+      '<div class="votes-list">' + (pending.concat(done).map(function (p) {
+        var v = vm[p.id];
+        if (!v) {
+          return '<div class="vote-row">' + av(p, 'sm') + '<span class="vname">' + esc(p.nick) + '</span>' +
+            '<span class="picks"><span class="pick none">아직 투표 전</span></span></div>';
+        }
+        var f = byId[v.first], s = v.second ? byId[v.second] : null;
+        return '<div class="vote-row">' + av(p, 'sm') + '<span class="vname">' + esc(p.nick) + '</span>' +
+          '<span class="picks">' +
+            '<span class="pick">1지망 · ' + esc(f ? f.nick : '-') + '</span>' +
+            (s ? '<span class="pick two">2지망 · ' + esc(s.nick) + '</span>' : '<span class="pick none">2지망 없음</span>') +
+          '</span></div>';
+      }).join('') || '<div class="empty"><p>아직 투표한 참가자가 없어요.</p></div>') + '</div>' +
+    '</section>';
+  }
+
+  function opRounds() {
+    var rs = rounds();
+    return '' +
+    '<div class="pane-head"><h2 class="pane-title">회차 관리</h2><span class="pane-sub">' + rs.length + '개 회차</span></div>' +
+    '<p class="pane-note">회차 코드는 게스트가 입장할 때 입력하는 4자리 번호예요. 새 회차를 만들면 이전 데이터는 그대로 남고, 새 코드로 입장을 받을 수 있어요.</p>' +
+    '<div class="round-list">' + rs.map(function (r) {
+      var ps = people(r.code), ns = notes(r.code), vm = votesMap(r.code);
+      var sel = r.code === S.opRound;
+      return '<section class="round-card ' + (sel ? 'sel' : '') + '">' +
+        '<div class="round-top"><span class="round-code">' + esc(r.code) + '</span><span class="pill ' + (r.active ? 'on' : 'off') + '">' + (r.active ? '입장 가능' : '마감됨') + '</span></div>' +
+        '<div class="round-title">' + esc(r.title || '이름 없는 회차') + '</div>' +
+        '<div class="round-meta">참가자 ' + ps.length + ' · 쪽지 ' + ns.length + ' · 투표 ' + Object.keys(vm).length + '/' + ps.length + '</div>' +
+        '<div class="round-actions">' +
+          (sel ? '<span class="pill sel-pill">지금 관리 중</span>' : '<button type="button" class="btn ghost sm" data-act="round-view" data-code="' + esc(r.code) + '">이 회차 보기</button>') +
+          '<button type="button" class="btn ghost sm" data-act="round-toggle" data-code="' + esc(r.code) + '">' + (r.active ? '입장 마감하기' : '다시 입장 열기') + '</button>' +
+        '</div>' +
+      '</section>';
+    }).join('') + '</div>' +
+    '<form class="card form" data-form="round" novalidate>' +
+      '<h3 class="card-title">새 회차 추가</h3>' +
+      '<div class="field"><label for="r-code">회차 코드 <span class="opt">숫자 4자리</span></label>' +
+        '<input class="input" id="r-code" name="code" data-digits data-max="4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="예: 0107"></div>' +
+      '<div class="field"><label for="r-title">회차 이름 <span class="opt">선택</span></label>' +
+        '<input class="input" id="r-title" name="title" maxlength="24" autocomplete="off" placeholder="예: 1월 정기 파티"></div>' +
+      '<p class="form-error" id="roundErr" role="alert"></p>' +
+      '<button type="submit" class="btn primary">새 회차 만들기</button>' +
+    '</form>' +
+    '<section class="danger-zone">' +
+      '<h3 class="card-title">회차 데이터 비우기</h3>' +
+      '<p class="card-desc">지금 관리 중인 <b>회차 ' + esc(S.opRound || '') + '</b>의 참가자·쪽지·투표·귓속말 기록을 모두 지워요. 리허설로 넣은 테스트 기록을 정리할 때 쓰고, 한 번 지우면 되돌릴 수 없어요.</p>' +
+      (S.resetAsk
+        ? '<div class="confirm-row"><button type="button" class="btn danger" data-act="reset-go">정말 비우기</button><button type="button" class="btn quiet" data-act="reset-cancel">취소</button></div>'
+        : '<button type="button" class="btn danger-line" data-act="reset-ask">회차 ' + esc(S.opRound || '') + ' 데이터 비우기</button>') +
+    '</section>';
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     6. 렌더 · 토스트 · 카운트다운
+     ═══════════════════════════════════════════════════════════ */
+  function snapshotInputs() {
+    var app = document.getElementById('app');
+    var snap = { fields: {}, focus: null, sel: null };
+    if (!app) return snap;
+    var ae = document.activeElement;
+    if (ae && ae.id && app.contains && app.contains(ae)) {
+      snap.focus = ae.id;
+      try { snap.sel = [ae.selectionStart, ae.selectionEnd]; } catch (e) {}
+    }
+    if (app.querySelectorAll) app.querySelectorAll('input, textarea, select').forEach(function (el) {
+      if (el.type === 'hidden') { snap.fields['h:' + (el.name || el.id || '')] = el.value; return; }
+      var key = el.id || (el.hasAttribute && el.hasAttribute('data-op-round') ? '[data-op-round]' : null);
+      if (key) snap.fields[key] = el.value;
+    });
+    return snap;
+  }
+  function restoreInputs(snap) {
+    if (!snap) return;
+    var app = document.getElementById('app');
+    if (!app || !app.querySelectorAll) return;
+    Object.keys(snap.fields).forEach(function (k) {
+      if (k.indexOf('h:') === 0) {
+        var h = app.querySelector('input[type="hidden"][name="' + k.slice(2) + '"]');
+        if (!h) return;
+        h.value = snap.fields[k];
+        var wrap = h.closest ? h.closest('.gender') : null;
+        if (wrap) wrap.querySelectorAll('.g-opt').forEach(function (b) {
+          var on = b.getAttribute('data-g') === h.value;
+          b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+        });
+        return;
+      }
+      var el = k === '[data-op-round]' ? app.querySelector('[data-op-round]') : document.getElementById(k);
+      if (el && el.value !== undefined) el.value = snap.fields[k];
+    });
+    app.querySelectorAll('[data-count]').forEach(function (el) {
+      var out = document.getElementById(el.getAttribute('data-count'));
+      if (out) out.textContent = String(el.value.length);
+    });
+    if (snap.focus) {
+      var f = document.getElementById(snap.focus);
+      if (f && typeof f.focus === 'function') {
+        try {
+          f.focus({ preventScroll: true });
+          if (snap.sel && snap.sel[0] != null && typeof f.setSelectionRange === 'function') f.setSelectionRange(snap.sel[0], snap.sel[1]);
+        } catch (e) {}
+      }
+    }
+  }
+
+  function render(preserve) {
+    var app = document.getElementById('app');
+    if (!app) return;
+    if (BOOT.state === 'setup') { app.innerHTML = viewSetup(); lastFp = fingerprint(); return; }
+    if (BOOT.state === 'error') { app.innerHTML = viewBootError(); lastFp = fingerprint(); return; }
+    if (BOOT.state !== 'ready') { app.innerHTML = viewLoading(); lastFp = fingerprint(); return; }
+
+    if (S.view === 'guest' && !guestReady()) { S.view = 'landing'; S.meId = null; }
+    if (S.view === 'op' && !S.opAuthed) S.view = 'landing';
+    if (S.view === 'auth' && !getRound(S.round)) S.view = 'code';
+
+    var html;
+    if (S.view === 'code') html = viewCode();
+    else if (S.view === 'auth') html = viewAuth();
+    else if (S.view === 'guest') html = viewGuest();
+    else if (S.view === 'pin') html = viewPin();
+    else if (S.view === 'op') html = viewOp();
+    else html = viewLanding();
+
+    var snap = preserve ? snapshotInputs() : null;
+    app.innerHTML = html;
+    if (snap) restoreInputs(snap);
+    lastFp = fingerprint();
+    updateCountdown();
+    if (!preserve) {
+      var af = document.querySelector('[data-autofocus]');
+      if (af) { try { af.focus({ preventScroll: true }); } catch (e) {} }
+    }
+  }
+  function rerender(toTop) {
+    render();
+    if (toTop !== false) window.scrollTo(0, 0);
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400);
+  }
+  function updateCountdown() {
+    var el = document.getElementById('cd');
+    if (!el) return;
+    var now = Date.now();
+    if (now < TARGET) {
+      var diff = TARGET - now;
+      var days = Math.floor(diff / 86400000); diff -= days * 86400000;
+      var h = Math.floor(diff / 3600000), m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
+      el.textContent = 'D-' + days + ' · ' + p2(h) + ':' + p2(m) + ':' + p2(s);
+    } else if (now < PARTY_END) {
+      el.textContent = '지금 진행 중 🥂';
+    } else {
+      el.textContent = '다음 파티에서 만나요';
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════
+     7. 동작 (이벤트 위임)
+     ═══════════════════════════════════════════════════════════ */
+  async function openOp() {
+    ensureOpRound();
+    S.view = 'op';
+    persistSession();
+    render();
+    await refreshNow();      // 콘솔은 모든 회차의 데이터를 봐요
+    ensureOpRound();
+    render();
+  }
+
+  document.addEventListener('click', async function (e) {
+    var el = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+
+    switch (act) {
+      case 'nav':
+        S.view = el.getAttribute('data-to') || 'landing';
+        persistSession();
+        rerender();
+        break;
+
+      case 'go-code':
+        if (guestReady()) { S.view = 'guest'; S.gtab = 'people'; S.gfilter = 'all'; }
+        else { S.view = 'code'; S.round = null; S.meId = null; }
+        persistSession();
+        rerender();
+        break;
+
+      case 'go-op':
+        if (S.opAuthed) openOp();
+        else { S.view = 'pin'; persistSession(); rerender(); }
+        break;
+
+      case 'auth-tab':
+        S.authTab = el.getAttribute('data-tab') === 'login' ? 'login' : 'signup';
+        rerender();
+        break;
+
+      case 'gender': {
+        var g = el.getAttribute('data-g');
+        var wrap = el.closest('.gender');
+        if (wrap) {
+          var hid = wrap.querySelector('input[name="gender"]');
+          if (hid) hid.value = g;
+          wrap.querySelectorAll('.g-opt').forEach(function (b) {
+            var on = b.getAttribute('data-g') === g;
+            b.classList.toggle('on', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+          });
+        }
+        break;
+      }
+
+      case 'gtab':
+        S.gtab = el.getAttribute('data-tab');
+        if (S.gtab === 'vote') S.voteEditing = false;
+        if (S.gtab === 'whisper') S.whisperHide = false;
+        persistSession();
+        rerender();
+        break;
+
+      case 'note-chip': {
+        var ta = document.getElementById('note-text');
+        if (ta) {
+          ta.value = el.getAttribute('data-text') || '';
+          var cntEl = document.getElementById('noteCount');
+          if (cntEl) cntEl.textContent = String(ta.value.length);
+          var nerrEl = document.getElementById('noteErr');
+          if (nerrEl) nerrEl.textContent = '';
+        }
+        break;
+      }
+
+      case 'whisper-draw': {
+        if (el.disabled) break;
+        var cur = whisper(S.round, S.meId) || {};
+        var doneIds = (cur.doneIds || []).slice();
+        var allIdx = WHISPER_MISSIONS.map(function (_, i) { return i; });
+        var pool = allIdx.filter(function (i) { return doneIds.indexOf(i) < 0 && i !== cur.mission; });
+        if (!pool.length) {
+          doneIds = [];
+          pool = allIdx.filter(function (i) { return i !== cur.mission; });
+        }
+        var pickIdx = pool[Math.floor(Math.random() * pool.length)];
+        el.disabled = true;
+        try {
+          await sbSaveWhisper({
+            pid: S.meId, round: S.round, mission: pickIdx, drawnAt: Date.now(),
+            done: false, doneAt: null, doneCount: cur.doneCount || 0, doneIds: doneIds
+          });
+          S.whisperHide = false;
+          rerender(false);
+          toast('미션을 뽑았어요! 🎲');
+        } catch (ex) { el.disabled = false; toast(errText(ex)); }
+        break;
+      }
+
+      case 'whisper-peek':
+        S.whisperHide = !S.whisperHide;
+        rerender(false);
+        break;
+
+      case 'whisper-done': {
+        var cw = whisper(S.round, S.meId);
+        if (!cw || cw.done || typeof cw.mission !== 'number' || el.disabled) break;
+        el.disabled = true;
+        var nextW = {
+          pid: cw.pid, round: cw.round, mission: cw.mission, drawnAt: cw.drawnAt,
+          done: true, doneAt: Date.now(), doneCount: (cw.doneCount || 0) + 1,
+          doneIds: (cw.doneIds || []).slice()
+        };
+        if (nextW.doneIds.indexOf(nextW.mission) < 0) nextW.doneIds.push(nextW.mission);
+        try {
+          await sbSaveWhisper(nextW);
+          rerender(false);
+          toast('미션 완료! 🎉');
+        } catch (ex) { el.disabled = false; toast(errText(ex)); }
+        break;
+      }
+
+      case 'gfilter':
+        S.gfilter = el.getAttribute('data-g');
+        rerender(false);
+        break;
+
+      case 'vote-edit':
+        S.voteEditing = true;
+        rerender(false);
+        break;
+
+      case 'vote-cancel':
+        S.voteEditing = false;
+        rerender(false);
+        break;
+
+      case 'logout':
+        S.meId = null; S.round = null; S.voteEditing = false; S.gtab = 'people';
+        S.view = 'landing';
+        persistSession();
+        rerender();
+        break;
+
+      case 'op-exit':
+        S.view = 'landing';
+        persistSession();
+        rerender();
+        break;
+
+      case 'otab':
+        S.otab = el.getAttribute('data-tab');
+        persistSession();
+        rerender();
+        break;
+
+      case 'round-view':
+        S.opRound = el.getAttribute('data-code');
+        persistSession();
+        rerender();
+        break;
+
+      case 'round-toggle': {
+        var rc = getRound(el.getAttribute('data-code'));
+        if (rc && !el.disabled) {
+          el.disabled = true;
+          try {
+            await sbSetRoundActive(rc.code, !rc.active);
+            rerender(false);
+            toast(rc.active ? '회차 ' + rc.code + ' 입장을 다시 열었어요' : '회차 ' + rc.code + ' 입장을 마감했어요');
+          } catch (ex) { el.disabled = false; toast(errText(ex)); }
+        }
+        break;
+      }
+
+      case 'reset-ask':
+        S.resetAsk = true;
+        rerender(false);
+        break;
+      case 'reset-cancel':
+        S.resetAsk = false;
+        rerender(false);
+        break;
+      case 'reset-go': {
+        var clr = S.opRound;
+        if (!clr || el.disabled) break;
+        el.disabled = true;
+        try {
+          await sbClearRound(clr);
+          S.resetAsk = false;
+          if (S.meId && !participant(S.round, S.meId)) { S.meId = null; }
+          persistSession();
+          render();
+          toast('회차 ' + clr + ' 데이터를 비웠어요');
+        } catch (ex) { el.disabled = false; toast(errText(ex)); }
+        break;
+      }
+
+      case 'reboot':
+        boot();
+        break;
+    }
+  });
+
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.matches && el.matches('[data-op-round]')) {
+      S.opRound = el.value;
+      persistSession();
+      rerender(false);
+      return;
+    }
+    if (el.matches && el.matches('[data-vote-first]')) {
+      var sec = document.getElementById('v-second');
+      if (sec && sec.value === el.value) sec.value = '';
+    }
+  });
+
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.matches && el.matches('[data-digits]')) {
+      var v = el.value.replace(/\D+/g, '').slice(0, Number(el.getAttribute('data-max') || 4));
+      if (el.value !== v) el.value = v;
+    }
+    if (el.matches && el.matches('[data-count]')) {
+      var out = document.getElementById(el.getAttribute('data-count'));
+      if (out) out.textContent = String(el.value.length);
+    }
+  });
+
+  document.addEventListener('submit', async function (e) {
+    var f = e.target.closest ? e.target.closest('form[data-form]') : null;
+    if (!f) return;
+    e.preventDefault();
+    var kind = f.getAttribute('data-form');
+    var fd = new FormData(f);
+    var btn = f.querySelector('button[type="submit"]');
+    if (btn && btn.disabled) return;
+
+    if (kind === 'code') {
+      var code = String(fd.get('code') || '').trim();
+      var err = document.getElementById('codeErr');
+      if (!/^\d{4}$/.test(code)) { err.textContent = '4자리 숫자 회차 코드를 입력해 주세요.'; return; }
+      err.textContent = '';
+      if (btn) btn.disabled = true;
+      try { await refreshOnce(); }
+      catch (ex) { if (btn) btn.disabled = false; err.textContent = errText(ex); return; }
+      if (btn) btn.disabled = false;
+      var r = getRound(code);
+      if (!r) { err.textContent = '없는 회차 코드예요. 코드를 다시 확인해 주세요.'; return; }
+      if (!r.active) { err.textContent = '지금은 입장할 수 없는 회차예요. 운영자에게 다시 확인해 주세요.'; return; }
+      S.round = code; S.meId = null; S.authTab = 'signup'; S.view = 'auth';
+      try { await refreshOnce(); } catch (ex) {}
+      persistSession(); rerender();
+      return;
+    }
+
+    if (kind === 'signup') {
+      var nick = String(fd.get('nick') || '').trim();
+      var pw = String(fd.get('pw') || '');
+      var gender = String(fd.get('gender') || '');
+      var bio = String(fd.get('bio') || '').trim();
+      var aerr = document.getElementById('authErr');
+      if (nick.length < 2 || nick.length > 10) { aerr.textContent = '닉네임은 2~10자로 입력해 주세요.'; return; }
+      if (!/^\d{4}$/.test(pw)) { aerr.textContent = '비밀번호는 숫자 4자리로 정해 주세요.'; return; }
+      if (gender !== 'M' && gender !== 'F') { aerr.textContent = '성별을 선택해 주세요.'; return; }
+      aerr.textContent = '';
+      if (btn) btn.disabled = true;
+      try {
+        try { await refreshOnce(); } catch (ex) {}
+        var dup = people(S.round).some(function (p) { return p.nick.toLowerCase() === nick.toLowerCase(); });
+        if (dup) { aerr.textContent = '이미 쓰고 있는 닉네임이에요. 다른 닉네임을 쓰거나 로그인 탭에서 입장해 주세요.'; return; }
+        var id = uid('p_');
+        await sbCreateParticipant({ id: id, round: S.round, nick: nick, pw: pw, gender: gender, bio: bio, joinedAt: Date.now() });
+        S.meId = id; S.gtab = 'people'; S.gfilter = 'all'; S.view = 'guest';
+        persistSession(); rerender();
+        toast(nick + '님, 입장을 환영해요! 🥂');
+      } catch (ex) {
+        if (errCode(ex) === '23505' || /duplicate key/i.test(errMessage(ex))) aerr.textContent = '이미 쓰고 있는 닉네임이에요. 다른 닉네임을 쓰거나 로그인 탭에서 입장해 주세요.';
+        else aerr.textContent = errText(ex);
+      } finally { if (btn) btn.disabled = false; }
+      return;
+    }
+
+    if (kind === 'login') {
+      var lnick = String(fd.get('nick') || '').trim().toLowerCase();
+      var lpw = String(fd.get('pw') || '');
+      var lerr = document.getElementById('authErr');
+      if (btn) btn.disabled = true;
+      try { await refreshOnce(); } catch (ex) {}
+      if (btn) btn.disabled = false;
+      var found = people(S.round).filter(function (p) { return p.nick.toLowerCase() === lnick; })[0];
+      if (!found || String(found.pw) !== lpw) { lerr.textContent = '닉네임 또는 비밀번호가 맞지 않아요.'; return; }
+      S.meId = found.id; S.gtab = 'people'; S.gfilter = 'all'; S.view = 'guest';
+      persistSession(); rerender();
+      toast(found.nick + '님, 다시 오신 걸 환영해요!');
+      return;
+    }
+
+    if (kind === 'note') {
+      var ntext = String(fd.get('text') || '').trim();
+      var nto = String(fd.get('toName') || '').trim().slice(0, 20);
+      var nerr = document.getElementById('noteErr');
+      if (!nto) { nerr.textContent = '받는 상대방 닉네임을 입력해 주세요.'; return; }
+      if (!ntext) { nerr.textContent = '쪽지 내용을 입력해 주세요.'; return; }
+      nerr.textContent = '';
+      if (btn) btn.disabled = true;
+      try {
+        var nid2 = uid('n_');
+        await sbCreateNote({ id: nid2, round: S.round, fromId: S.meId, toId: 'host', toName: nto, text: ntext, at: Date.now() });
+        rerender(false);
+        toast('호스트에게 쪽지를 보냈어요');
+      } catch (ex) { nerr.textContent = errText(ex); }
+      finally { if (btn) btn.disabled = false; }
+      return;
+    }
+
+    if (kind === 'vote') {
+      var first = String(fd.get('first') || '');
+      var second = String(fd.get('second') || '');
+      var verr = document.getElementById('voteErr');
+      if (!first) { verr.textContent = '1지망을 선택해 주세요.'; return; }
+      if (first === second) { verr.textContent = '1지망과 2지망은 다른 사람을 골라 주세요.'; return; }
+      if (first === S.meId || second === S.meId) { verr.textContent = '나 자신은 선택할 수 없어요.'; return; }
+      verr.textContent = '';
+      if (btn) btn.disabled = true;
+      try {
+        await sbSaveVote({ voterId: S.meId, round: S.round, first: first, second: second || null, at: Date.now() });
+        S.voteEditing = false;
+        rerender(false);
+        toast('호감 투표를 제출했어요 💘');
+      } catch (ex) { verr.textContent = errText(ex); }
+      finally { if (btn) btn.disabled = false; }
+      return;
+    }
+
+    if (kind === 'round') {
+      var rcode = String(fd.get('code') || '').trim();
+      var rtitle = String(fd.get('title') || '').trim() || ('회차 ' + rcode);
+      var rerr = document.getElementById('roundErr');
+      if (!/^\d{4}$/.test(rcode)) { rerr.textContent = '회차 코드는 숫자 4자리로 정해 주세요.'; return; }
+      rerr.textContent = '';
+      if (btn) btn.disabled = true;
+      try {
+        try { await refreshOnce(); } catch (ex) {}
+        if (getRound(rcode)) { rerr.textContent = '이미 있는 회차 코드예요.'; return; }
+        await sbCreateRound({ code: rcode, title: rtitle, active: true });
+        S.opRound = rcode;
+        persistSession(); rerender();
+        toast('회차 ' + rcode + '가 추가됐어요');
+      } catch (ex) {
+        if (errCode(ex) === '23505') rerr.textContent = '이미 있는 회차 코드예요.';
+        else rerr.textContent = errText(ex);
+      } finally { if (btn) btn.disabled = false; }
+      return;
+    }
+
+    if (kind === 'pin') {
+      var pin = String(fd.get('pin') || '');
+      var perr = document.getElementById('pinErr');
+      if (pin !== OP_PIN) { perr.textContent = 'PIN이 맞지 않아요. 다시 입력해 주세요.'; return; }
+      S.opAuthed = true;
+      openOp();
+      return;
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshNow();
+  });
+
+  /* ═══════════════════════════════════════════════════════════
+     8. 시작
+     ═══════════════════════════════════════════════════════════ */
+  function init() {
+    var ss = loadSession();
+    S.opAuthed = !!ss.opAuthed;
+    S.opRound = ss.opRound || null;
+    S.round = ss.round || null;
+    S.meId = ss.meId || null;
+    if (['people', 'notes', 'whisper', 'vote', 'me'].indexOf(ss.gtab) >= 0) S.gtab = ss.gtab;
+    if (['people', 'notes', 'vote', 'rounds'].indexOf(ss.otab) >= 0) S.otab = ss.otab;
+
+    render();                        // 로딩 화면
+    setInterval(updateCountdown, 1000);
+    boot();                          // 설정 확인 → Supabase 연결 → 첫 데이터 로드
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
+</script>
+</body>
+</html>
